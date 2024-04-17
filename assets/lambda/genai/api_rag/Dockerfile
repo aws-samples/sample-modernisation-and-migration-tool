@@ -1,0 +1,14 @@
+FROM --platform=linux/amd64 public.ecr.aws/lambda/python:3.11
+
+ARG REQUIREMENTS_CODE
+ARG FUNCTION_CODE
+
+COPY ${REQUIREMENTS_CODE}/requirements.txt ${LAMBDA_TASK_ROOT}
+
+RUN python -m pip install --upgrade pip
+RUN python -m pip install -r requirements.txt
+
+COPY ${FUNCTION_CODE} ${LAMBDA_TASK_ROOT}
+COPY layers/adosea/python ${LAMBDA_TASK_ROOT}
+
+CMD [ "genai_api_rag.lambda_handler" ]

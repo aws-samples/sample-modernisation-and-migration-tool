@@ -1,0 +1,77 @@
+[build-system]
+requires = ["poetry-core>=1.6.1"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "Time Series Analysis by LLM"
+version = "0.1.0"
+description = "Time Series Analysis by LLM"
+authors = [
+    "Aiham Taleb <aitaleb@amazon.de>",
+    "Huong Vu <huongvu@amazon.co.uk>"
+]
+license = "Amazon Software License"
+
+[tool.poetry.dependencies]
+python = "~3.12.0"
+aws-cdk-lib = ">=2.99.0"
+constructs = "^10.0.0"
+boto3 = "~1.27.0"
+pyyaml = "^6.0.0"
+sagemaker = "^2.169.0"
+yfinance = "0.2.35"
+aws-cdk-aws-apigatewayv2-alpha = "^2.0"
+aws-cdk-aws-apigatewayv2-integrations-alpha = "^2.0.0"
+aws-cdk-aws-apigatewayv2-authorizers-alpha = "^2.0.0"
+aws-lambda-powertools = {extras = ["validation"], version = "^2.25.1"}
+
+[tool.poetry.group.dev.dependencies]
+pre-commit = "^3.3.3"
+ruff = "^0.0.282"
+ipykernel = "^6.25.2"
+langchain = "^0.0.312"
+
+[tool.poetry.group.test.dependencies]
+pytest = "^7.0.0"
+hypothesis = "^6.87.3"
+
+[tool.ruff]
+select = ["E", "F", "C", "W", "R", "B", "Q"]
+line-length = 120
+target-version="py39"
+exclude = [
+    ".bzr",
+    ".direnv",
+    ".eggs",
+    ".git",
+    ".hg",
+    ".mypy_cache",
+    ".nox",
+    ".pants.d",
+    ".pytype",
+    ".ruff_cache",
+    ".svn",
+    ".tox",
+    "__pypackages__",
+    "_build",
+    "build",
+    "dist",
+    "venv",
+    ".venv",
+]
+extend-include = ["*.ipynb"]
+
+[tool.pytest.ini_options]
+addopts = [
+    "--import-mode=importlib",
+]
+pythonpath = [
+    ".",    # Adds the project's root directory and makes the `infra` package importable
+    "./assets/layers/adosea/python",
+    "./assets/lambda",
+]
+norecursedirs = [
+    "cdk.out",
+    "images",
+    "notebooks",
+]

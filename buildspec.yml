@@ -1,0 +1,16 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.9
+    commands:
+      - npm install -g aws-cdk
+      - cdk --version
+      - pip install poetry
+      - poetry config virtualenvs.create false
+      - poetry install
+  build:
+    commands:
+      - echo Deploying CDK stack...
+      - cdk deploy --require-approval never -v
