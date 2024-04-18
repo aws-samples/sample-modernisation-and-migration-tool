@@ -19,6 +19,14 @@ from requests_aws4auth import AWS4Auth
 
 # https://aws.amazon.com/bedrock/pricing/
 MODEL_COSTS = {
+    "anthropic.claude-3-sonnet-20240229-v1:0": {
+        "input_1000_tokens": 0.00300,
+        "output_1000_tokens": 0.01500,
+    },
+    "anthropic.claude-3-haiku-20240307-v1:0": {
+        "input_1000_tokens": 0.00025,
+        "output_1000_tokens": 0.00125,
+    },
     "anthropic.claude-v1": {
         "input_1000_tokens": 0.00800,
         "output_1000_tokens": 0.02400,

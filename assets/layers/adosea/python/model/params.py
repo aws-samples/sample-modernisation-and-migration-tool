@@ -35,6 +35,13 @@ class ModelSpecificParams:
         "top_p": "top_p",
         "top_k": "top_k",
     }
+    __anthropic_c3_mapping__ = {
+        "max_tokens": "max_tokens",
+        "temperature": "temperature",
+        "stop_sequences": "stop_sequences",
+        "top_p": "top_p",
+        "top_k": "top_k",
+    }
     __ai21_mapping__ = {
         "max_tokens": "maxTokens",
         "stop_sequences": "stopSequences",
@@ -54,8 +61,8 @@ class ModelSpecificParams:
         "top_p": "top_p",
     }
     __maps__ = {
-        "anthropic.claude-3-sonnet-20240229-v1:0": __anthropic_mapping__,
-        "anthropic.claude-3-haiku-20240307-v1:0": __anthropic_mapping__,
+        "anthropic.claude-3-sonnet-20240229-v1:0": __anthropic_c3_mapping__,
+        "anthropic.claude-3-haiku-20240307-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-v2:1": __anthropic_mapping__,
         "anthropic.claude-v2": __anthropic_mapping__,
         "anthropic.claude-v1": __anthropic_mapping__,

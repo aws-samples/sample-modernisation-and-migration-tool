@@ -13,50 +13,24 @@ def remove_last_dot(text: str) -> str:
     return text
 
 
-def create_email_generation_prompt():
+def create_email_generation_prompt():  # TODO replace the below prompt with a correct prompt that responds to user
     ### PROMPT
 
-    return """\n\nHuman: You are an AI assistant who is expert in analysis of time series data. You are given the following instructions:
-<instruction>
-Your task is to write a descriptive, specific and detailed summary of the time series pattern based on the time series data provided as a table.
-The summary MUST emphasize the following:
-- the general trend of the time series
-- irregular movements and notable patterns,
-- descriptions on the key stats provided,
-- if there are multiple time series, determine which series have approximately the same order of magnitude.
-If they are of different orders of magnitude, determine whether they should be plotted on the log scale or linear scale.
-Irregular movements can include increases or decreases that are not consistent with the overall trend, or sudden changes.
-The summary MUST include two subsections: Key Facts and Description.
-In Key Facts subsection, provide several bullet points that summarize the key facts regarding the general trend, irregular movements, and the key stats values.
-In Description subsection, provide one paragraph with up to five sentences. Description should describes those facts and the patterns in more detail.
-In Observation subsection, comment on the orders of magnitude among the series, and whether they should be plotted on the log scale or linear scale.
+    return """\n\nHuman: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to meter readings. I want you to generate 25 random and varied customer emails with queries related to meter readings. 
 
-The summary MUST focus on the key stats of time series provided, and highlight them specifically.
-The summary MUST focus on the most recent changes. Emphasize if there are any unusual patterns in the last few days within the time window.
-Only use the data from the time series table and key stats provided below for the summary. Do not include any other information.
-</instruction>
+Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
 
-You must provide your response in the following format:
-<summary>
-#### Key Facts
-$key_facts
+The attributes will be presented as a list within [] with the name and description separated by a colon e.g. Account Number: Unique Identifier related to the account
 
-#### Description
-$description
+If the partner attribute field is not empty, if the attribute is present in the email, the partner attribute must also be present
 
-#### Observation
-$observation
-</summary>
+Required Attributes: 
 
+[Meter Reading Date: Date a meter reading took place, Meter Reading: Date a meter reading took place, Meter Number: Unique Identifier of the meter associated to the account']
 
-Time series data as Markdown table:
-<data>
-{ts_table}
-</data>
+Possible Attributes: 
 
-Key stats calculated based on the table above:
-<stats>
-{key_stats}
-</stats>
+[Account Number:Unique Identifier related to the account, Account Holder Name: Names associated with the account, Address: Current Address related to the account, Discrepancy: Possible difference in meter reading estimated by British Gas vs the Account holder's reading, Multi-turn conversations: There may be multiple exchanges before an action is completed]
+
 \n\nAssistant:
 """  # noqa: E501

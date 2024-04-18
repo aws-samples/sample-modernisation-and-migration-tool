@@ -1,4 +1,5 @@
-langchain==0.0.340
+langchain==0.1.14
+langchain-community==0.0.31
 requests-aws4auth==1.2.3
 boto3==1.28.67
 google-search-results

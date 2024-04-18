@@ -8,14 +8,14 @@ version = "0.1.0"
 description = "Time Series Analysis by LLM UI"
 authors = [
     "Aiham Taleb <aitaleb@amazon.de>",
-    "Huong Vu <huongvu@amazon.co.uk>"
+    "Zainab Afolabi <zafolabi@amazon.co.uk>"
 ]
 license = "Amazon Software License"
 
 [tool.poetry.dependencies]
 python = ">3.9.7,<3.13.0"
 boto3 = "~1.27.0"
-langchain = "0.0.246"
+langchain = "0.1.14"
 streamlit = "^1.27.0"
 streamlit-tags = "^1.1.9"
 st-pages = "~0.4.3"

@@ -25,8 +25,8 @@ from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
 from langchain.chains import LLMChain
-from langchain.llms.bedrock import Bedrock
 from langchain.prompts import PromptTemplate
+from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
 from messaging.service import MessageDeliveryService
 from model.bedrock import (
@@ -195,15 +195,6 @@ def _lambda_handler(
     num_input_tokens = calculate_num_tokens(email_prompt)
     num_output_tokens = calculate_num_tokens(email_llm_answer)
     total_cost += calculate_bedrock_cost(model_id, num_input_tokens, num_output_tokens)
-
-    # intermediate message to the UI
-    serialized_response_body = json.dumps(
-        {
-            "answer": f"Time series analysis summary is ready.\n\n{llm_email}",
-            "type": "stream",
-        }
-    )
-    message_service.post(payload=serialized_response_body)
 
     ##### 9. FINAL RESPONSE #####
 
