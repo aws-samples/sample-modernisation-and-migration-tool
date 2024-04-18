@@ -63,7 +63,6 @@ async def invoke_generation(  # noqa: C901
     streaming_placeholder = (
         st.empty()
     )  # container to display streamed response while generation is running
-    LOGGER.log(logging.DEBUG, (f"write_json_s3={write_json_s3}"))
 
     data = {
         "customer_email": customer_email,

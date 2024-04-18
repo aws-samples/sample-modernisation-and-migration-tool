@@ -182,7 +182,7 @@ def _lambda_handler(
     # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=prompt_template, verbose=True)
 
-    llm_response = llm_chain({"history": conversation_history})
+    llm_response = llm_chain({"history": customer_email})
 
     email_llm_answer = parse_response(llm_response["text"], tag="summary")
     LOGGER.info(f"LLM answer for time series prompt: {email_llm_answer}")
