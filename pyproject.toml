@@ -3,27 +3,27 @@ requires = ["poetry-core>=1.6.1"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
-name = "Time Series Analysis by LLM"
+name = "Centrica Email Response"
 version = "0.1.0"
-description = "Time Series Analysis by LLM"
+description = "Centrica Email Response"
 authors = [
     "Aiham Taleb <aitaleb@amazon.de>",
-    "Huong Vu <huongvu@amazon.co.uk>"
+    "Zainab Afolabi <zafolabi@amazon.co.uk>"
 ]
 license = "Amazon Software License"
 
 [tool.poetry.dependencies]
 python = "~3.12.0"
-aws-cdk-lib = ">=2.99.0"
+aws-cdk-lib = ">=2.133.0"
 constructs = "^10.0.0"
 boto3 = "~1.27.0"
 pyyaml = "^6.0.0"
 sagemaker = "^2.169.0"
-yfinance = "0.2.35"
 aws-cdk-aws-apigatewayv2-alpha = "^2.0"
 aws-cdk-aws-apigatewayv2-integrations-alpha = "^2.0.0"
 aws-cdk-aws-apigatewayv2-authorizers-alpha = "^2.0.0"
 aws-lambda-powertools = {extras = ["validation"], version = "^2.25.1"}
+cdk-nag = "^2.28.71"
 
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^3.3.3"

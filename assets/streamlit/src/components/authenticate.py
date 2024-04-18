@@ -103,7 +103,9 @@ def verify_access_token(token: str):
         _description_
     """
 
-    decoded_data = jwt.decode(token, algorithms=["RS256"], options={"verify_signature": False})
+    decoded_data = jwt.decode(
+        token, algorithms=["RS256"], options={"verify_signature": False}
+    )
 
     expires = decoded_data["exp"]
 
@@ -136,7 +138,9 @@ def update_access_token() -> None:
         st.session_state["authenticated"] = True
         st.session_state["user_cognito_groups"] = None
         if "user_cognito_groups" in user_attributes_dict:
-            st.session_state["user_cognito_groups"] = user_attributes_dict["user_cognito_groups"]
+            st.session_state["user_cognito_groups"] = user_attributes_dict[
+                "user_cognito_groups"
+            ]
         st.session_state["user_id"] = ""
         if "username" in user_attributes_dict:
             st.session_state["user_id"] = user_attributes_dict["username"]
@@ -231,7 +235,9 @@ def login_successful(response: dict) -> None:
         st.session_state["authenticated"] = True
         st.session_state["user_cognito_groups"] = None
         if "user_cognito_groups" in user_attributes_dict:
-            st.session_state["user_cognito_groups"] = user_attributes_dict["user_cognito_groups"]
+            st.session_state["user_cognito_groups"] = user_attributes_dict[
+                "user_cognito_groups"
+            ]
         st.session_state["user_id"] = ""
         if "username" in user_attributes_dict:
             st.session_state["user_id"] = user_attributes_dict["username"]
@@ -290,10 +296,14 @@ def sign_in(username: str, pwd: str) -> None:
             st.session_state["challenge"] = response["ChallengeName"]
 
             if "USER_ID_FOR_SRP" in response["ChallengeParameters"]:
-                st.session_state["challenge_user"] = response["ChallengeParameters"]["USER_ID_FOR_SRP"]
+                st.session_state["challenge_user"] = response["ChallengeParameters"][
+                    "USER_ID_FOR_SRP"
+                ]
 
             if response["ChallengeName"] == "MFA_SETUP":
-                session = associate_software_token(st.session_state["challenge_user"], response["Session"])
+                session = associate_software_token(
+                    st.session_state["challenge_user"], response["Session"]
+                )
                 st.session_state["session"] = session
             else:
                 st.session_state["session"] = response["Session"]
@@ -332,7 +342,9 @@ def verify_token(token: str):
         if e.response["Error"]["Code"] == "InvalidParameterException":
             message = "Please enter 6 or more digit numbers."
         else:
-            message = "Session expired, please reload the page and scan the QR code again."
+            message = (
+                "Session expired, please reload the page and scan the QR code again."
+            )
     except ParamValidationError:
         message = "Please enter 6 or more digit numbers."
     else:
@@ -467,7 +479,9 @@ def reset_password(password: str):
             st.session_state["challenge"] = response["ChallengeName"]
 
             if response["ChallengeName"] == "MFA_SETUP":
-                session = associate_software_token(st.session_state["challenge_user"], response["Session"])
+                session = associate_software_token(
+                    st.session_state["challenge_user"], response["Session"]
+                )
                 st.session_state["session"] = session
             else:
                 st.session_state["session"] = response["Session"]

@@ -3,10 +3,10 @@
 # Note that enabling different services and advanced settings will incur additional costs
 # Please read the comments for detailed description of the configuration
 
-stack_name: kbc-kate   # Name of your demo, will be used as stack name and prefix for resources
+stack_name: centrica-emails   # Name of your demo, will be used as stack name and prefix for resources
 
 architecture: X86_64          # The system architectures compatible with the Lambda functions X86_64 or ARM_64 (to be used when building with a Mac M1 chip)
-python_runtime: PYTHON_3_9    # Python runtime for Lambda function
+python_runtime: PYTHON_3_12    # Python runtime for Lambda function
 
 s3:
   use_existing_bucket : False  # Use an existing bucket, otherwise create a new bucket, True or False

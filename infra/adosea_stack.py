@@ -6,6 +6,7 @@ This is AWS Content subject to the terms of the Customer Agreement
 File content:
     ADOSEA stack
 """
+
 from typing import Any, Dict
 
 import aws_cdk.aws_apigateway as apigw_v1
@@ -31,19 +32,23 @@ class AdoseaStack(Stack):
     ADOSEA stack
     """
 
-    def __init__(self, scope: Construct, stack_name: str, config: Dict[str, Any], **kwargs) -> None:  # noqa: C901
+    def __init__(
+        self, scope: Construct, stack_name: str, config: Dict[str, Any], **kwargs
+    ) -> None:  # noqa: C901
         super().__init__(scope, stack_name, **kwargs)
 
         ## Set architecture and Python Runtime
         architecture = config.get("architecture", "X86_64")
-        python_runtime = config.get("python_runtime", "PYTHON_3_11")
+        python_runtime = config.get("python_runtime", "PYTHON_3_12")
 
         if architecture == "ARM_64":
             self._architecture = _lambda.Architecture.ARM_64
         elif architecture == "X86_64":
             self._architecture = _lambda.Architecture.X86_64
         else:
-            raise RuntimeError("Select one option for system architecture among [ARM_64, X86_64]")
+            raise RuntimeError(
+                "Select one option for system architecture among [ARM_64, X86_64]"
+            )
 
         if python_runtime == "PYTHON_3_10":
             self._runtime = _lambda.Runtime.PYTHON_3_10
@@ -51,11 +56,15 @@ class AdoseaStack(Stack):
             self._runtime = _lambda.Runtime.PYTHON_3_9
         elif python_runtime == "PYTHON_3_11":
             self._runtime = _lambda.Runtime.PYTHON_3_11
+        elif python_runtime == "PYTHON_3_12":
+            self._runtime = _lambda.Runtime.PYTHON_3_12
         else:
             raise RuntimeError("Select a Python version >= PYTHON_3_9")
 
         ## ** Create logging bucket for server access logs **
-        s3_logs_bucket = ServerAccessLogsBucket(self, f"{stack_name}-LOGS-BUCKET", stack_name=stack_name)
+        s3_logs_bucket = ServerAccessLogsBucket(
+            self, f"{stack_name}-LOGS-BUCKET", stack_name=stack_name
+        )
 
         ## **************** Create S3 Bucket ****************
 
@@ -118,7 +127,9 @@ class AdoseaStack(Stack):
         if "bedrock" in config:
             if "region" in config["bedrock"]:
                 bedrock_region = (
-                    kwargs["env"].region if config["bedrock"]["region"] == "None" else config["bedrock"]["region"]
+                    kwargs["env"].region
+                    if config["bedrock"]["region"] == "None"
+                    else config["bedrock"]["region"]
                 )
             if "cross_account" in config["bedrock"]:
                 if config["bedrock"]["cross_account"]:
@@ -126,7 +137,9 @@ class AdoseaStack(Stack):
 
         ## ********** Authentication configs ***********
         mfa_enabled = config.get("authentication", {}).get("MFA", True)
-        access_token_validity = config.get("authentication", {}).get("access_token_validity", 60)
+        access_token_validity = config.get("authentication", {}).get(
+            "access_token_validity", 60
+        )
 
         ## **************** API Constructs  ****************
         ## ******* Enable API Gateway logging *******
@@ -136,10 +149,14 @@ class AdoseaStack(Stack):
             "ApiGatewayCloudWatchLoggingRole",
             assumed_by=iam.ServicePrincipal("apigateway.amazonaws.com"),
             managed_policies=[
-                iam.ManagedPolicy.from_aws_managed_policy_name("service-role/AmazonAPIGatewayPushToCloudWatchLogs")
+                iam.ManagedPolicy.from_aws_managed_policy_name(
+                    "service-role/AmazonAPIGatewayPushToCloudWatchLogs"
+                )
             ],
         )
-        apigw_account = apigw_v1.CfnAccount(self, "ApiGatewayAccount", cloud_watch_role_arn=cloud_watch_role.role_arn)
+        apigw_account = apigw_v1.CfnAccount(
+            self, "ApiGatewayAccount", cloud_watch_role_arn=cloud_watch_role.role_arn
+        )
 
         self.api_constructs = AdoseaAPIConstructs(
             self,

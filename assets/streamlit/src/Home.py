@@ -53,10 +53,10 @@ COVER_IMAGE = (
     else os.environ.get("COVER_IMAGE_LOGIN_URL")
 )
 
-TITLE = "Bedrock TimeStory"
-DESCRIPTION = "Time Series Analysis by LLM"
-PAGE_TITLE = "Bedrock TimeStory"
-PAGE_ICON = ":chart_with_upwards_trend:"
+TITLE = "Centrica Emails"
+DESCRIPTION = "Generate Email Response to Customer Emails"
+PAGE_TITLE = "Centrica Emails"
+PAGE_ICON = ":email:"
 # page config
 st.set_page_config(
     page_title=PAGE_TITLE,
