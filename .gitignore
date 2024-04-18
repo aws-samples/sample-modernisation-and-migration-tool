@@ -21,8 +21,6 @@ data/*
 assets/streamlit/mdpdf.log
 assets/streamlit/src/.env_local
 assets/streamlit/src/.env_global
-assets/streamlit/ts_bar_plot.png
-assets/streamlit/ts_line_plot.png
 assets/streamlit/table.csv
 assets/streamlit/table.png
 assets/layers/adosea/python/tokenizers/punkt/czech.pickle

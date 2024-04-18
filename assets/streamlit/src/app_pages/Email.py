@@ -28,7 +28,6 @@ import components.authenticate as authenticate  # noqa: E402
 from components.constants import (
     DATE_TOOLTIP,
     SORT_TOOLTIP,
-    TS_USER_PROMPT,
     UPLOADER_TOOLTIP,
     USER_CODE_TOOLTIP,
 )
@@ -36,11 +35,7 @@ from components.data_loader_utils import process_user_data
 from components.frontend import show_cover, show_footer  # noqa: E402
 from components.model_spec_utils import get_models_specs  # noqa: E402
 from components.plot_utils import plot_line
-from components.session_utils import (  # noqa: E402
-    clear_results,
-    run_download_query,
-    run_genai_query,
-)
+from components.session_utils import clear_results, run_genai_query  # noqa: E402
 from components.stats_utils import add_row, generate_row
 from components.styling import set_page_styling  # noqa: E402
 
@@ -113,22 +108,14 @@ MODELS_DISPLAYED, MODEL_SPECS = get_models_specs(sm_endpoints={}, path=path)
 # reset_session_state(page_name=PAGE_NAME)
 
 st.session_state.setdefault(
-    "ai_model", MODELS_DISPLAYED[MODELS_DISPLAYED.index("Bedrock: Claude Instant")]
+    "ai_model", MODELS_DISPLAYED[MODELS_DISPLAYED.index("Bedrock: Claude 3 Sonnet")]
 )
 
 LOGGER.log(logging.DEBUG, (f"ai_model selected: {st.session_state['ai_model']}"))
 
 st.session_state.setdefault("llm_email", None)
-st.session_state.setdefault("user_processed_data", None)
-st.session_state.setdefault("user_timeseries_length", None)
-st.session_state.setdefault("user_timeseries_indices", [])
-st.session_state.setdefault("email_params", None)
-st.session_state.setdefault("ts_json", None)
-st.session_state.setdefault("key_stats_vectors", None)
-st.session_state.setdefault("ts_summary", None)
+st.session_state.setdefault("email", None)
 st.session_state.setdefault("generation_stats", None)
-st.session_state.setdefault("rows", [])
-st.session_state.setdefault("stat_functions", {})
 
 #########################
 #        SIDEBAR
@@ -136,63 +123,28 @@ st.session_state.setdefault("stat_functions", {})
 
 # sidebar
 with st.sidebar:
-    st.subheader("Input Time Series and Period")
+    st.subheader("Email Inbox")
 
     # user file uploader
-    uploaded_file = st.file_uploader(
-        label="Choose a CSV file:",
-        type="csv",
-        key="user_raw_data",
-        help=UPLOADER_TOOLTIP,
+    chosen_email = st.selectbox(
+        label="Choose an Email from the list:",
+        options=(
+            "Complaint - 09270199",
+            "Complaint - 09708671",
+            "Complaint - 10206896",
+            "Complaint - 10295558",
+            "Complaint - 11043444",
+            "Complaint - 09332884",
+            "Complaint - 11669502",
+            "Enquiry - 10937090",
+            "Enquiry - 11391307",
+            "Enquiry - 11840441",
+            "Enquiry- 11800765",
+            "Meter Read 1",
+            "Meter Read 2",
+        ),
+        key="chosen_email",
     )
-
-    if uploaded_file is not None:
-        sorted_flag = st.toggle(
-            "Uploaded data is sorted", value=True, key="sorted", help=SORT_TOOLTIP
-        )
-        dated_flag = st.toggle(
-            "Uploaded data has a temporal column (1st column)",
-            value=True,
-            key="dated",
-            help=DATE_TOOLTIP,
-        )
-        (
-            processed_dataframe,
-            user_timeseries_length,
-            raw_length,
-            user_temporal_indices,
-        ) = process_user_data(uploaded_file, sorted_flag, dated_flag)
-        st.write(
-            f"Uploaded {raw_length} rows. Processed {user_timeseries_length} valid rows."
-        )
-        st.session_state["user_processed_data"] = processed_dataframe
-        st.session_state["user_timeseries_length"] = user_timeseries_length
-        st.session_state["user_timeseries_indices"] = user_temporal_indices
-
-    if (
-        st.session_state["user_processed_data"] is not None
-        and len(st.session_state["user_timeseries_indices"]) > 0
-    ):
-        max_length = st.session_state["user_timeseries_length"]
-        first_date, last_date = st.select_slider(
-            "Select the data range to analyse:",
-            options=st.session_state["user_timeseries_indices"],
-            value=(
-                st.session_state["user_timeseries_indices"][max_length - 31],
-                st.session_state["user_timeseries_indices"][max_length - 1],
-            ),
-        )
-        t_col = st.session_state["user_processed_data"].columns.values[0]
-        st.session_state["first_index"] = (
-            st.session_state["user_processed_data"]
-            .index[st.session_state["user_processed_data"][t_col] == first_date]
-            .values[0]
-        )
-        st.session_state["last_index"] = (
-            st.session_state["user_processed_data"]
-            .index[st.session_state["user_processed_data"][t_col] == last_date]
-            .values[0]
-        )
 
     # answer generation
     st.subheader("Model & Opinion Level")
@@ -229,65 +181,128 @@ with st.sidebar:
 #########################
 #      MAIN APP PAGE
 #########################
-
-# info
 with st.expander(
     ":bulb: You are interacting with Generative AI enabled system. Expand to show instructions."
 ):
     st.markdown(
-        """- This page allows you to generate response emails 
+        """- This page allows you to generate response emails.
+- In the section below, you can edit a suggested email response generated by an LLM.
+- You can also find the received email thread from the customer below that.
 """
     )
+if chosen_email is not None:
+    # submit button
+    if st.button(":writing_hand: Generate email"):
+        run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
+    with st.expander(
+        ":pencil: Customize the generated email response by the LLM.", expanded=True
+    ):
+        st.text_area(
+            "prompt",
+            key="prompt",
+            height=500,
+            label_visibility="collapsed",
+            value="""Your complaint reference number: 
 
-with st.expander(
-    ":pencil: Customize the generation prompt used as input to the LLM.", expanded=True
-):
-    st.markdown(
-        "Select the key statistical functions to be computed on the time series. These will be added to the {key_stats} section in your prompt below."
-    )
-    col1, col2, col3 = st.columns([1, 2, 3])
-    with col1:
-        st.markdown("**Name**")
-    with col2:
-        st.markdown("**Code**", help=USER_CODE_TOOLTIP)
-    with col3:
-        st.markdown("**Prompt**")
+Hello,
 
-    for row in st.session_state["rows"]:
-        row_data = generate_row(row)
-        st.session_state["stat_functions"][row] = row_data
-    st.button("add function", on_click=add_row)
+I hope this email finds you well.
 
-    if len(st.session_state["stat_functions"]) > 0:
-        replacement = ""
-        for _, st_func in st.session_state["stat_functions"].items():
-            if len(st_func["prompt"]) > 0:
-                replacement += f" - {st_func['prompt'][0]} \n"
-            elif len(st_func["name"]) > 0:
-                replacement += f" - {st_func['name'][0]} \n"
-        TS_USER_PROMPT = (
-            TS_USER_PROMPT.split("<stats>")[0]
-            + "<stats>\n"
-            + replacement
-            + "{key_stats}\n</stats>"
+I'm so sorry to hear about your loss.
+
+I would like to sincerely apologies for the negative experience you had with us. I want to assure you that I have personally taken ownership of your case and will be your dedicated case handler moving forward.
+
+While I cannot change the past, please know that I am fully committed to resolving this matter promptly and efficiently. I understand the importance of addressing your concerns and ensuring a satisfactory resolution.
+
+The purpose of this email is to address the issue you raised regarding the refund amount cheque you received for the account number:.
+
+I understand that you received the cheque in the name of late Mrs. To resolve this matter, I have raised a request with the payments team to reissue the cheque in the name of Mrs. The update regarding the reissuance will be provided to you via email within 10 working days.
+
+If you have any further questions or concerns, please feel free to let me know. I am here to assist you.
+
+If you’d like to find out more about how we handle complaints, please head here
+
+I hope to hear from you soon.
+Many Thanks.
+
+Your British Gas team
+""",
         )
-    st.text_area(
-        "prompt",
-        key="prompt",
-        height=1070,
-        label_visibility="collapsed",
-        value=TS_USER_PROMPT,
-    )
+    with st.expander(":email: Customer email thread.", expanded=False):
+        st.markdown(
+            """Hi Team,  
+Please deal with below case related to NEP account.  
+Thanks  
+
+Original Text  
+  
+From:   
+To: CUSTOMERCOMPLAINTS_INPUT@BRITISHGAS.CO.UK  
+CC:  
+Sent: 03.01.24 16:36:31  
+Subject: Your British Gas Complaint  
+Lead Id: 3459960  
+Creation Time: 2024-01-03T16:36:23.49053197Z  
+Channel: Digital  
+Type: help-&-support  
+Brand: British Gas  
+Salutation: NA  
+First Name:   
+Last Name:   
+Email:   
+Contact Number:   
+Product: Meters  
+Category: Make a complaint-Monthly or quarterly  
+Query: My late mother, Mrs passed away in December 2022. Myself and my brother as executors have had the bills made out to us since then under account no:. The house is unoccupied and is currently being sold. We have today (03/01/2024) received a refund cheque to close the old account after it has transferred to a new system account:. The cheque was unhelpfully made out to Mrs (deceased) and we obviously cannot do anything with a cheque like that. I tried to call but the lines were too busy and I tried the online chat to be told after waiting 1.5 hours to call the number or try the online chat! Inappropriately, the online chat agent made statements along the lines of "may the almighty give you strength". I did, in the end manage to talk to very helpful staff on the British Gas bereavement line, and who were able to resolve the issue. I only called the bereavement team out of desperation to talk to a real person as your website links and chat agents seem to be useless / incompetent. It may improve your reputation as a company if you had enough real people to be on the end of a phone rather than some AI bot that can give quite frankly insulting answers.  
+Your preferred contact option is email  
+cancelServices: false  
+priorityServicesRegisterOptIn: false  
+gasMeterRead:  
+economySevenNormalElecReading:  
+energyPaymentMethod: newBankAccountDetails  
+forwardingAddressIsUK: true  
+accountPrefix:  
+executorMoveOutDate:  
+isApplyingForProbate: false  
+useSamePaymentDetailsForServicesAndEnergy: true  
+acceptEnergyDDGuarantee: false  
+caseType:  
+elecMeterRead:  
+homeServicesAtProperty:  
+textphoneNumber:  
+energySuppliedAtProperty: false  
+formSubmittedByThirdParty: false  
+economySevenlowElecReading:  
+relationshipToProperty:  
+useNewBillingAddress: false  
+endServicesDate:  
+isEconomySevenMeter: false  
+acceptServicesDDGuarantee: false  
+Address:  
+House Number:   
+Address Line1:   
+Postal Town:   
+County:   
+Postcode:   
+DIGENGCMP  
+  
+Admin Reply to the customer   
+Hello,  
+  
+We’ve received your email and aim to be in touch within the next 10 working days.  
+  
+If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 9am to 5pm.  
+  
+Chat to us  
+  
+Thank you for your patience.  
+Your British Gas team"""
+        )
 
 
-# submit button
-if st.button(":writing_hand: Generate email"):
-    run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
-
-if st.session_state["ts_summary"] is not None:
+if st.session_state["email"] is not None:
     # time series analysis summary
-    with st.expander(":scroll: Time series summary", expanded=True):
-        st.markdown(st.session_state["ts_summary"])
+    st.markdown(st.session_state["email"])
 
     # plot time series
     ts_df = pd.DataFrame(st.session_state["ts_json"])
@@ -309,16 +324,6 @@ if st.session_state["llm_email"] is not None:
     col1, col2 = st.columns([0.18, 0.22])
     with col1:
         st.button(":wastebasket: Clear results", on_click=clear_results)
-    with col2:
-        input_file_name, pdf_file_name, download_file_name = run_download_query(
-            key="llm_email", file_name="email"
-        )
-        with open(pdf_file_name, "rb") as file:
-            st.download_button(
-                label=":arrow_down: Download PDF",
-                data=file,
-                file_name=download_file_name,
-            )
 
 # footnote
 show_footer()
