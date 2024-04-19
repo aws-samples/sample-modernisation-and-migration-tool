@@ -194,9 +194,17 @@ if chosen_email is not None:
     # submit button
     if st.button(":writing_hand: Generate email"):
         run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
+    # here goes the proposed email response
     with st.expander(
         ":pencil: Customize the generated email response by the LLM.", expanded=True
     ):
+        # TODO: read the pre-generated email from s3 if it exists and fill in the text_area, otherwise show a message to the user to generate the email.
+        if st.session_state["email"] is not None:
+            st.markdown(st.session_state["email"])
+        else:
+            st.markdown("Please generate an email to populate this section.")
+            st.markdown("")
+        # FIXME: this text_area should be filled with generated email.
         st.text_area(
             "prompt",
             key="prompt",
@@ -228,6 +236,8 @@ Many Thanks.
 Your British Gas team
 """,
         )
+
+    # here goes the received customer email
     with st.expander(":email: Customer email thread.", expanded=False):
         st.markdown(
             """Hi Team,  
@@ -299,25 +309,6 @@ Thank you for your patience.
 Your British Gas team"""
         )
 
-
-if st.session_state["email"] is not None:
-    # time series analysis summary
-    st.markdown(st.session_state["email"])
-
-    # plot time series
-    ts_df = pd.DataFrame(st.session_state["ts_json"])
-    with st.expander(":chart_with_upwards_trend: Time series Plots", expanded=True):
-        st.markdown("#### Time Series Plot")
-        plot_line(ts_df, "Time Series Value", "Time Series Movements")
-
-        # plot key stats series
-        if st.session_state["key_stats_vectors"] is not None:
-            st.markdown("#### Key Statistics Plot")
-            for key, item in st.session_state["key_stats_vectors"].items():
-                plot_line(pd.DataFrame(item), "Key Stats Values", key)
-else:
-    st.markdown("Please generate an email to populate this section.")
-    st.markdown("")
 
 # button to clear results and download PDF
 if st.session_state["llm_email"] is not None:
