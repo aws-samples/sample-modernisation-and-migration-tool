@@ -11,12 +11,14 @@ File content:
 #    IMPORTS & LOGGER
 #########################
 
+import io
 import logging
 import os
 import sys
 from pathlib import Path
 
 import boto3
+import docx
 import streamlit as st
 from st_pages import hide_pages
 from streamlit_extras.switch_page_button import switch_page
@@ -215,77 +217,15 @@ Your British Gas team
 """,
         )
 
+    body = bucket.Object(f"Example Emails/{chosen_email}.docx").get()["Body"].read()
+    file_doc = io.BytesIO(body)
+    document = docx.Document(docx=file_doc)
+    full_text = ""
+    for p in document.paragraphs:
+        full_text += p.text
     # here goes the received customer email
     with st.expander(":email: Customer email thread.", expanded=False):
-        st.markdown(
-            """Hi Team,  
-Please deal with below case related to NEP account.  
-Thanks  
-
-Original Text  
-  
-From:   
-To: CUSTOMERCOMPLAINTS_INPUT@BRITISHGAS.CO.UK  
-CC:  
-Sent: 03.01.24 16:36:31  
-Subject: Your British Gas Complaint  
-Lead Id: 3459960  
-Creation Time: 2024-01-03T16:36:23.49053197Z  
-Channel: Digital  
-Type: help-&-support  
-Brand: British Gas  
-Salutation: NA  
-First Name:   
-Last Name:   
-Email:   
-Contact Number:   
-Product: Meters  
-Category: Make a complaint-Monthly or quarterly  
-Query: My late mother, Mrs passed away in December 2022. Myself and my brother as executors have had the bills made out to us since then under account no:. The house is unoccupied and is currently being sold. We have today (03/01/2024) received a refund cheque to close the old account after it has transferred to a new system account:. The cheque was unhelpfully made out to Mrs (deceased) and we obviously cannot do anything with a cheque like that. I tried to call but the lines were too busy and I tried the online chat to be told after waiting 1.5 hours to call the number or try the online chat! Inappropriately, the online chat agent made statements along the lines of "may the almighty give you strength". I did, in the end manage to talk to very helpful staff on the British Gas bereavement line, and who were able to resolve the issue. I only called the bereavement team out of desperation to talk to a real person as your website links and chat agents seem to be useless / incompetent. It may improve your reputation as a company if you had enough real people to be on the end of a phone rather than some AI bot that can give quite frankly insulting answers.  
-Your preferred contact option is email  
-cancelServices: false  
-priorityServicesRegisterOptIn: false  
-gasMeterRead:  
-economySevenNormalElecReading:  
-energyPaymentMethod: newBankAccountDetails  
-forwardingAddressIsUK: true  
-accountPrefix:  
-executorMoveOutDate:  
-isApplyingForProbate: false  
-useSamePaymentDetailsForServicesAndEnergy: true  
-acceptEnergyDDGuarantee: false  
-caseType:  
-elecMeterRead:  
-homeServicesAtProperty:  
-textphoneNumber:  
-energySuppliedAtProperty: false  
-formSubmittedByThirdParty: false  
-economySevenlowElecReading:  
-relationshipToProperty:  
-useNewBillingAddress: false  
-endServicesDate:  
-isEconomySevenMeter: false  
-acceptServicesDDGuarantee: false  
-Address:  
-House Number:   
-Address Line1:   
-Postal Town:   
-County:   
-Postcode:   
-DIGENGCMP  
-  
-Admin Reply to the customer   
-Hello,  
-  
-We’ve received your email and aim to be in touch within the next 10 working days.  
-  
-If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 9am to 5pm.  
-  
-Chat to us  
-  
-Thank you for your patience.  
-Your British Gas team"""
-        )
+        st.write(full_text)
 
 
 # button to clear results and download PDF
