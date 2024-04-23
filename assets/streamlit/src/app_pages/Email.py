@@ -220,29 +220,3 @@ if st.session_state["llm_email"] is not None:
 
 # footnote
 show_footer()
-
-"""Your complaint reference number: 
-
-Hello,
-
-I hope this email finds you well.
-
-I'm so sorry to hear about your loss.
-
-I would like to sincerely apologies for the negative experience you had with us. I want to assure you that I have personally taken ownership of your case and will be your dedicated case handler moving forward.
-
-While I cannot change the past, please know that I am fully committed to resolving this matter promptly and efficiently. I understand the importance of addressing your concerns and ensuring a satisfactory resolution.
-
-The purpose of this email is to address the issue you raised regarding the refund amount cheque you received for the account number:.
-
-I understand that you received the cheque in the name of late Mrs. To resolve this matter, I have raised a request with the payments team to reissue the cheque in the name of Mrs. The update regarding the reissuance will be provided to you via email within 10 working days.
-
-If you have any further questions or concerns, please feel free to let me know. I am here to assist you.
-
-If you’d like to find out more about how we handle complaints, please head here
-
-I hope to hear from you soon.
-Many Thanks.
-
-Your British Gas team
-"""
