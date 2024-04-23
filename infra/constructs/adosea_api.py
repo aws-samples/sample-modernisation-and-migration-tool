@@ -11,7 +11,6 @@ import json
 
 import aws_cdk.aws_apigatewayv2_alpha as _apigw
 import aws_cdk.aws_lambda_event_sources as eventsources
-import aws_cdk.triggers as triggers
 from aws_cdk import Aws, CfnOutput, Duration, RemovalPolicy
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as ddb
@@ -90,7 +89,8 @@ class AdoseaAPIConstructs(Construct):
         self.create_dynamodb()
         self.create_roles()
         self.create_lambda_functions()
-        self.websocket_construct.add_route("rag", self.rag_lambda)
+        self.websocket_construct.add_route("rag", self.email_gen_lambda)
+        # self.websocket_construct.add_route("rag", self.rag_lambda)
 
         # authorizer = HttpIamAuthorizer()
         authorizer = HttpUserPoolAuthorizer(
@@ -184,9 +184,7 @@ class AdoseaAPIConstructs(Construct):
             self,
             f"{self.stack_name}-chat-history",
             table_name=f"{self.stack_name}-chat-history",
-            partition_key=ddb.Attribute(
-                name="SessionId", type=ddb.AttributeType.STRING
-            ),
+            partition_key=ddb.Attribute(name="SessionId", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
@@ -248,6 +246,39 @@ class AdoseaAPIConstructs(Construct):
             role=self.lambda_rag_role,
         )
         self.rag_lambda.add_alias(
+            "Warm",
+            provisioned_concurrent_executions=0,
+            description="Alias used for Lambda provisioned concurrency",
+        )
+
+    def create_lambda_functions(self):
+        ## ********* RAG *********
+        self.email_gen_lambda = _lambda.DockerImageFunction(
+            self,
+            f"{self.stack_name}-email-gen-lambda",
+            architecture=self._architecture,
+            code=_lambda.DockerImageCode.from_image_asset(
+                "./assets",
+                file="lambda/generate_emails/Dockerfile",
+                build_args={
+                    "REQUIREMENTS_CODE": "layers/libraries/bedrock",
+                    "FUNCTION_CODE": "lambda/generate_emails/generate_emails.py",
+                },
+            ),
+            function_name=f"{self.stack_name}-generate-email",
+            memory_size=4096,
+            timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
+            environment={
+                "TABLE_NAME": self.chat_history_table.table_name,
+                "BUCKET_NAME": self.s3_data_bucket.bucket_name,
+                "BEDROCK_REGION": self.bedrock_region,
+                "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
+                "MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
+                "RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
+            },
+            role=self.lambda_rag_role,
+        )
+        self.email_gen_lambda.add_alias(
             "Warm",
             provisioned_concurrent_executions=0,
             description="Alias used for Lambda provisioned concurrency",

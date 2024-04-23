@@ -132,6 +132,12 @@ with st.sidebar:
 
     # answer generation
     st.subheader("Model & Opinion Level")
+    email_type = st.selectbox(
+        label="Email Type:",
+        options=["Meter Reading", "Bill Requests", "Make Payments", "Home Move"],
+        key="email_type",
+        help="The required email type to generate emails for.",
+    )
     ai_model = st.selectbox(
         label="Language model:",
         options=MODELS_DISPLAYED,
@@ -156,6 +162,7 @@ with st.sidebar:
     with st.expander("Read more"):
         st.markdown(
             """
+- **Email**: The required email type to generate emails for.
 - **Language model**: which foundation model is used to generate the answer. Various models may have different accuracy and answer latency.
 - **Temperature**: temperature controls model creativity. Higher values results in more creative answers, while lower values make them more deterministic.
 - **Max email length**: maximum number of characters in the generated email. Longer outputs may require more time to be generated.
