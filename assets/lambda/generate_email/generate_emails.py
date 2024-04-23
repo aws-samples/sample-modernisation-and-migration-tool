@@ -20,8 +20,6 @@ from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
 from messaging.service import MessageDeliveryService
 from model.bedrock import (
-    calculate_bedrock_cost,
-    calculate_num_tokens,
     create_bedrock_client,
     parse_response,
     verify_bedrock_client,
@@ -82,7 +80,7 @@ def create_email_generation_prompt(email_type: str) -> PromptTemplate:
     """
 
     if email_type == "Meter Reading":
-        PROMPT = """\n\nHuman: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to meter readings. I want you to generate 25 random and varied customer emails with queries related to meter readings. 
+        PROMPT = """\n\nHuman: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to meter readings. I want you to generate a customer email with a query related to meter readings. 
 
 Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
 
@@ -103,7 +101,7 @@ Possible Attributes:
     # prompt template
 
     elif email_type == "Bill Requests":
-        PROMPT = """Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to requesting copies of their usage bills. I want you to generate 25 random and varied customer emails with queries related to bill requests. The bills can be for Gas, Electricity or both.
+        PROMPT = """Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to requesting copies of their usage bills. I want you to generate a customer email with a query related to bill requests. The bills can be for Gas, Electricity or both.
 
 Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
 
@@ -121,7 +119,7 @@ Possible Attributes:
 """
 
     elif email_type == "Make Payments":
-        PROMPT = """"Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to customers making a payment on their account. I want you to generate 25 random and varied customer emails with queries related to customers requesting to make a payment. The bills can be for Gas, Electricity or both.
+        PROMPT = """"Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to customers making a payment on their account. I want you to generate a customer email with a query related to customers requesting to make a payment. The bills can be for Gas, Electricity or both.
 
 Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
 
@@ -139,7 +137,7 @@ Possible Attributes:
 """
     else:
         PROMPT = """
-        Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to customers making a payment on their account. I want you to generate 25 random and varied customer emails with queries related to customers informing British Gas of a home move.
+        Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to customers making a payment on their account. I want you to generate a customer email with a query related to customers informing British Gas of a home move.
 
 Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
 
@@ -222,8 +220,8 @@ def _lambda_handler(
             max_tokens=body["model_params"]["output_length"],
             stop_sequences=fixed_params["STOP_WORDS"],
             temperature=body["model_params"]["temperature"],
-            # top_p=(fixed_params["TOP_P"] if fixed_params.get("TOP_P") is not None else TOP_P),
-            # top_k=(fixed_params["TOP_K"] if fixed_params.get("TOP_K") is not None else TOP_K),
+            top_p=(fixed_params["TOP_P"] if fixed_params.get("TOP_P") is not None else 1),
+            top_k=(fixed_params["TOP_K"] if fixed_params.get("TOP_K") is not None else 0),
         ),
     )
     LOGGER.info(f"MODEL_PARAMS: {model_params.to_dict()}")
@@ -247,13 +245,13 @@ def _lambda_handler(
     )
 
     email_prompt = create_email_generation_prompt(email_type=email_type)
-    prompt_template = PromptTemplate(
+    """prompt_template = PromptTemplate(
         template=email_prompt,
         input_variables=["history"],
-    )
+    )"""
 
     # send to LLM
-    llm_chain = LLMChain(llm=llm, prompt=prompt_template, verbose=True)
+    llm_chain = LLMChain(llm=llm, prompt=email_prompt, verbose=True)
 
     llm_response = llm_chain({"history": customer_email})
 
@@ -263,7 +261,7 @@ def _lambda_handler(
     LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")
 
     # update tokens counter
-    num_input_tokens = calculate_num_tokens(email_prompt)
+    """num_input_tokens = calculate_num_tokens(email_prompt)
     num_output_tokens = calculate_num_tokens(email_llm_answer)
     total_cost += calculate_bedrock_cost(model_id, num_input_tokens, num_output_tokens)
 
@@ -275,13 +273,13 @@ def _lambda_handler(
         "generation_time": total_time,
         "generation_cost": total_cost,
     }
-    LOGGER.info(stats)
+    LOGGER.info(stats)"""
 
     # response
     serialized_response_body = json.dumps(
         {
-            "email": email_llm_answer,
-            "generation_stats": stats,
+            "llm_email": email_llm_answer,
+            # "generation_stats": stats,
             "type": "message",
             "action": "close",
         }

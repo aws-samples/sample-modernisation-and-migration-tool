@@ -90,6 +90,7 @@ async def invoke_generation(  # noqa: C901
             await send
             print("Waiting for messages")
             async for msg in ws:
+                print(f"Received message: {msg.data}")
                 if msg.type == aiohttp.WSMsgType.TEXT:
                     msg_data = json.loads(msg.data)
                     if "message" in msg_data and msg_data["message"] == "Internal server error":
@@ -103,9 +104,10 @@ async def invoke_generation(  # noqa: C901
                             st.markdown(msg_data["answer"])
 
                     if "type" in msg_data and msg_data["type"] == "message":
-                        st.session_state[response_type] = msg_data["answer"]
+                        print(f"message response: {msg_data}")
+                        # st.session_state[response_type] = msg_data["type"]
                         for var in [
-                            "email",
+                            "llm_email",
                             "generation_stats",
                         ]:
                             if var in msg_data:

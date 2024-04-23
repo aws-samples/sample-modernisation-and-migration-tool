@@ -192,12 +192,36 @@ if chosen_email is not None:
             st.markdown("Please generate an email to populate this section.")
             st.markdown("")
         # FIXME: this text_area should be filled with generated email.
+        LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
         st.text_area(
             "prompt",
             key="prompt",
             height=500,
             label_visibility="collapsed",
-            value="""Your complaint reference number: 
+            value=st.session_state["llm_email"],
+        )
+
+    body = bucket.Object(f"Example Emails/{chosen_email}.docx").get()["Body"].read()
+    file_doc = io.BytesIO(body)
+    document = docx.Document(docx=file_doc)
+    full_text = ""
+    for p in document.paragraphs:
+        full_text += p.text
+    # here goes the received customer email
+    with st.expander(":email: Customer email thread.", expanded=False):
+        st.write(full_text)
+
+
+# button to clear results and download PDF
+if st.session_state["llm_email"] is not None:
+    col1, col2 = st.columns([0.18, 0.22])
+    with col1:
+        st.button(":wastebasket: Clear results", on_click=clear_results)
+
+# footnote
+show_footer()
+
+"""Your complaint reference number: 
 
 Hello,
 
@@ -221,25 +245,4 @@ I hope to hear from you soon.
 Many Thanks.
 
 Your British Gas team
-""",
-        )
-
-    body = bucket.Object(f"Example Emails/{chosen_email}.docx").get()["Body"].read()
-    file_doc = io.BytesIO(body)
-    document = docx.Document(docx=file_doc)
-    full_text = ""
-    for p in document.paragraphs:
-        full_text += p.text
-    # here goes the received customer email
-    with st.expander(":email: Customer email thread.", expanded=False):
-        st.write(full_text)
-
-
-# button to clear results and download PDF
-if st.session_state["llm_email"] is not None:
-    col1, col2 = st.columns([0.18, 0.22])
-    with col1:
-        st.button(":wastebasket: Clear results", on_click=clear_results)
-
-# footnote
-show_footer()
+"""
