@@ -259,10 +259,10 @@ class AdoseaAPIConstructs(Construct):
             architecture=self._architecture,
             code=_lambda.DockerImageCode.from_image_asset(
                 "./assets",
-                file="lambda/generate_emails/Dockerfile",
+                file="lambda/generate_email/Dockerfile",
                 build_args={
                     "REQUIREMENTS_CODE": "layers/libraries/bedrock",
-                    "FUNCTION_CODE": "lambda/generate_emails/generate_emails.py",
+                    "FUNCTION_CODE": "lambda/generate_email/generate_emails.py",
                 },
             ),
             function_name=f"{self.stack_name}-generate-email",
