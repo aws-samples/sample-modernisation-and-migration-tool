@@ -36,7 +36,7 @@ LOGGER = logging.Logger("Invoke-GenA-API", level=logging.DEBUG)
 async def invoke_generation(  # noqa: C901
     access_token: str,
     customer_email: str,
-    email_type: str,
+    email: str,
     model_id: str = "anthropic.claude-v2",
     embedding_model: str = "Cohere Embed",
     weight_llm: float = 0.7,
@@ -63,7 +63,7 @@ async def invoke_generation(  # noqa: C901
 
     data = {
         "customer_email": customer_email,
-        "email_type": email_type,
+        "email": email,
         "model_params": {
             "model_id": model_id,
             "embedding_model": embedding_model,

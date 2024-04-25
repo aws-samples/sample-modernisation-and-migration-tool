@@ -110,6 +110,7 @@ st.session_state.setdefault("llm_email", None)
 st.session_state.setdefault("email", None)
 st.session_state.setdefault("generation_stats", None)
 
+
 #########################
 #        SIDEBAR
 #########################
@@ -131,13 +132,6 @@ with st.sidebar:
     )
 
     # answer generation
-    st.subheader("Model & Opinion Level")
-    email_type = st.selectbox(
-        label="Email Type:",
-        options=["Meter Reading", "Bill Requests", "Make Payments", "Home Move"],
-        key="email_type",
-        help="The required email type to generate emails for.",
-    )
     ai_model = st.selectbox(
         label="Language model:",
         options=MODELS_DISPLAYED,
@@ -210,6 +204,8 @@ if chosen_email is not None:
     # here goes the received customer email
     with st.expander(":email: Customer email thread.", expanded=False):
         st.write(full_text)
+
+    st.session_state["email"] = full_text
 
 
 # button to clear results and download PDF

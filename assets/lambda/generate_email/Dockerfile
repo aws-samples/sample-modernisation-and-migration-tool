@@ -8,7 +8,7 @@ COPY ${REQUIREMENTS_CODE}/requirements.txt ${LAMBDA_TASK_ROOT}
 RUN python -m pip install --upgrade pip
 RUN python -m pip install -r requirements.txt
 
-COPY ${FUNCTION_CODE} ${LAMBDA_TASK_ROOT}
+COPY lambda/generate_email/generate_emails.py lambda/generate_email/Prompter.py ${LAMBDA_TASK_ROOT}
 COPY layers/adosea/python ${LAMBDA_TASK_ROOT}
 
 CMD [ "generate_emails.lambda_handler" ]

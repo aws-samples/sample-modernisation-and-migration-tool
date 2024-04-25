@@ -83,8 +83,8 @@ def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
                     asyncio.run(
                         genai_api.invoke_generation(
                             customer_email=st.session_state["chosen_email"],
+                            email=st.session_state["email"],
                             model_id=st.session_state["model_id"],
-                            email_type=st.session_state["email_type"],
                             output_length=int(st.session_state["output_length"]),
                             temperature=float(st.session_state["temperature"]),
                             access_token=st.session_state["access_token"],

@@ -15,7 +15,6 @@ from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
 from langchain.chains import LLMChain
-from langchain.prompts import PromptTemplate
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
 from messaging.service import MessageDeliveryService
@@ -25,8 +24,8 @@ from model.bedrock import (
     verify_bedrock_client,
 )
 from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params
+from Prompter import classify_email_prompt, create_email_generation_prompt
 
-# from Prompter import create_email_generation_prompt
 # from model.streaming import BedrockStreamingCallback
 from utils.parsing import APIGatewayProxyEventV2WS
 from utils.validation import INPUT_EVENT_VALIDATION_SCHEMA
@@ -61,103 +60,6 @@ input_prefix = "inputs"
 dynamodb = boto3.resource("dynamodb")
 MODEL_PARAMS_TABLE = dynamodb.Table(os.environ["MODEL_PARAMS_TABLE_NAME"])
 BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
-
-#########################
-#     PROMPT TEMPLATE
-#########################
-
-
-def create_email_generation_prompt(email_type: str) -> PromptTemplate:
-    """
-    Create a prompt template for LLM
-    email_type: str
-        Type of email to generate
-
-    Returns
-    -------
-    PromptTemplate
-        Prompt template in the LangChain format
-    """
-
-    if email_type == "Meter Reading":
-        PROMPT = """\n\nHuman: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to meter readings. I want you to generate a customer email with a query related to meter readings. 
-
-Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
-
-The attributes will be presented as a list within [] with the name and description separated by a colon e.g. Account Number: Unique Identifier related to the account
-
-If the partner attribute field is not empty, if the attribute is present in the email, the partner attribute must also be present
-
-Required Attributes: 
-
-[Meter Reading Date: Date a meter reading took place, Meter Reading: Date a meter reading took place, Meter Number: Unique Identifier of the meter associated to the account']
-
-Possible Attributes: 
-
-[Account Number:Unique Identifier related to the account, Account Holder Name: Names associated with the account, Address: Current Address related to the account, Discrepancy: Possible difference in meter reading estimated by British Gas vs the Account holder's reading, Multi-turn conversations: There may be multiple exchanges before an action is completed]
-
-        \n\nAssistant:
-"""  # noqa: E501
-    # prompt template
-
-    elif email_type == "Bill Requests":
-        PROMPT = """Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to requesting copies of their usage bills. I want you to generate a customer email with a query related to bill requests. The bills can be for Gas, Electricity or both.
-
-Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
-
-The attributes will be presented as a list within [] with the name and description separated by a colon e.g. Account Number: Unique Identifier related to the account
-
-If the partner attribute field is not empty, if the attribute is present in the email, the partner attribute must also be present
-
-Required Attributes: 
-
-[Account Number:Unique Identifier related to the account, Account Holder Name: Names associated with the account, Bill as of Date: Bill in terms of payment due as of the date of the last invoice] 
-
-Possible Attributes: 
-
-[Address: Current Address related to the account, Multi-turn conversations: There may be multiple exchanges before an action is completed]
-"""
-
-    elif email_type == "Make Payments":
-        PROMPT = """"Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to customers making a payment on their account. I want you to generate a customer email with a query related to customers requesting to make a payment. The bills can be for Gas, Electricity or both.
-
-Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
-
-The attributes will be presented as a list within [] with the name and description separated by a colon e.g. Account Number: Unique Identifier related to the account
-
-If the partner attribute field is not empty, if the attribute is present in the email, the partner attribute must also be present
-
-Required Attributes: 
-
-[Account Number:Unique Identifier related to the account, Account Holder Name: Names associated with the account, Amount Payable: The amount the user would like to pay towards their account/bill, Payment Method:The method of which they would like to complete the bill payment action (credit card, debit card)]
-
-Possible Attributes: 
-
-[Address: Current Address related to the account, Bill as of Date: Bill in terms of payment due as of the date of the last invoice,  Multi-turn conversations: There may be multiple exchanges before an action is completed, Payment details: The associated payment details for payment method they have detailed in the email]
-"""
-    else:
-        PROMPT = """
-        Human: You are an expert AI assistant in generating customer query emails from customers of British Gas to their customer service related to customers making a payment on their account. I want you to generate a customer email with a query related to customers informing British Gas of a home move.
-
-Below are the attributes and the related descriptions of the attributes the email may contain.  Every email must contain all of the required attributes and every email may or may not contain any of the possible attributes 
-
-The attributes will be presented as a list within [] with the name, description and partner attribute separated by a colon e.g. Account Number: Unique Identifier related to the account:.
-
-If the partner attribute field is not empty, if the attribute is present in the email, the partner attribute must also be present
-
-Required Attributes: 
-
-[Account Number:Unique Identifier related to the account:, Account Holder Name: Names associated with the account:, Moving out Date: The last day the user will need service at their current address:, Address: Current Address related to the account:]
-
-Possible Attributes:
-
-[New Address: The address the user will be moving to that will also require service: Moving in Date, Moving in Date:The first day the user will require service at their new address: New Address, Multi-turn conversations: There may be multiple exchanges before an action is completed:]
-
-        """
-    return PromptTemplate(
-        template=PROMPT,
-        input_variables=[],
-    )
 
 
 #########################
@@ -202,7 +104,7 @@ def _lambda_handler(
     message_service.post(payload=serialized_response_body)
 
     customer_email = body["customer_email"]
-    email_type = body["email_type"]
+    email = body["email"]
 
     # get fixed model params
     model_id = body["model_params"]["model_id"]
@@ -244,16 +146,31 @@ def _lambda_handler(
         # callbacks=[streaming_callback],
     )
 
-    email_prompt = create_email_generation_prompt(email_type=email_type)
-    """prompt_template = PromptTemplate(
-        template=email_prompt,
-        input_variables=["history"],
+    classify_prompt = classify_email_prompt()
+
+    """prompt_template_classify = PromptTemplate(
+        template=classify_email_prompt,
+        input_variables=["email"],
     )"""
 
     # send to LLM
+    llm_chain = LLMChain(llm=llm, prompt=classify_prompt, verbose=True)
+
+    llm_response = llm_chain({"email": email})
+
+    email_type = parse_response(llm_response["text"], tag="summary")
+    LOGGER.info(f"LLM answer for email_type: {email_type}")
+
+    email_prompt = create_email_generation_prompt(email_type=email_type)
+    """ prompt_template_email = PromptTemplate(
+        template=email_prompt,
+        input_variables=["history"],
+    )
+"""
+    # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=email_prompt, verbose=True)
 
-    llm_response = llm_chain({"history": customer_email})
+    llm_response = llm_chain({"customer_email": email})
 
     email_llm_answer = parse_response(llm_response["text"], tag="summary")
     LOGGER.info(f"LLM answer for time series prompt: {email_llm_answer}")
