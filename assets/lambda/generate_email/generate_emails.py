@@ -146,57 +146,34 @@ def _lambda_handler(
         # callbacks=[streaming_callback],
     )
 
+    # classify the initial category of the prompt
     classify_prompt = classify_email_prompt()
-
-    """prompt_template_classify = PromptTemplate(
-        template=classify_email_prompt,
-        input_variables=["email"],
-    )"""
 
     # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=classify_prompt, verbose=True)
 
     llm_response = llm_chain({"email": email})
 
+    # parse LLM response
     email_type = parse_response(llm_response["text"], tag="summary")
     LOGGER.info(f"LLM answer for email_type: {email_type}")
 
+    # define email generation prompt using the email_type
     email_prompt = create_email_generation_prompt(email_type=email_type)
-    """ prompt_template_email = PromptTemplate(
-        template=email_prompt,
-        input_variables=["history"],
-    )
-"""
     # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=email_prompt, verbose=True)
 
     llm_response = llm_chain({"customer_email": email})
 
     email_llm_answer = parse_response(llm_response["text"], tag="summary")
-    LOGGER.info(f"LLM answer for time series prompt: {email_llm_answer}")
-    stock_movement_event = parse_response(llm_response["text"], tag="sentence")
-    LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")
+    LOGGER.info(f"Generated email: {email_llm_answer}")
 
-    # update tokens counter
-    """num_input_tokens = calculate_num_tokens(email_prompt)
-    num_output_tokens = calculate_num_tokens(email_llm_answer)
-    total_cost += calculate_bedrock_cost(model_id, num_input_tokens, num_output_tokens)
-
-    ##### 9. FINAL RESPONSE #####
-
-    # time/token counters
-    total_time = int(time.time() - time_start)  # in seconds
-    stats = {
-        "generation_time": total_time,
-        "generation_cost": total_cost,
-    }
-    LOGGER.info(stats)"""
+    # LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")
 
     # response
     serialized_response_body = json.dumps(
         {
             "llm_email": email_llm_answer,
-            # "generation_stats": stats,
             "type": "message",
             "action": "close",
         }

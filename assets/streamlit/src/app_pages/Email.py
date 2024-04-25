@@ -179,13 +179,8 @@ if chosen_email is not None:
         run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
     # here goes the proposed email response
     with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
-        # TODO: read the pre-generated email from s3 if it exists and fill in the text_area, otherwise show a message to the user to generate the email.
-        # if st.session_state["email"] is not None:
-        # st.markdown(st.session_state["email"])
-        # else:
         st.markdown("Please generate an email to populate this section.")
         st.markdown("")
-        # FIXME: this text_area should be filled with generated email.
         LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
         st.text_area(
             "prompt",
@@ -195,6 +190,7 @@ if chosen_email is not None:
             value=st.session_state["llm_email"],
         )
 
+    # translating customer email to text
     body = bucket.Object(f"Example Emails/{chosen_email}.docx").get()["Body"].read()
     file_doc = io.BytesIO(body)
     document = docx.Document(docx=file_doc)

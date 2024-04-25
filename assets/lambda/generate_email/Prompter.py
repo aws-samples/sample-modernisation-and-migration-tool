@@ -7,9 +7,7 @@ from langchain import PromptTemplate
 
 def classify_email_prompt() -> PromptTemplate:
     """
-    Create a prompt template for LLM
-    email_type: str
-        Type of email to generate
+    Create a prompt template for LLM to classify the initial email into a category
 
     Returns
     -------
