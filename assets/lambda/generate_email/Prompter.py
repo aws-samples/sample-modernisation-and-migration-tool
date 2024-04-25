@@ -79,11 +79,14 @@ If all the required attributes are not present respond with the response in the 
 """  # noqa: E501
     # prompt template
 
-    elif email_type == "Bill Requests":
+    elif "Bill Requests" in email_type:
         PROMPT = """
 """
 
-    elif email_type == "Make Payments":
+    elif "Make Payments" in email_type:
+        PROMPT = """
+"""
+    elif "Moving Home" in email_type:
         PROMPT = """
 """
     else:
