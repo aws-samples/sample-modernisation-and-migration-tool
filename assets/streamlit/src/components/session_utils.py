@@ -8,11 +8,8 @@ File content:
 """
 
 import asyncio
-import base64
-import datetime
 import logging
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -86,6 +83,7 @@ def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
                     asyncio.run(
                         genai_api.invoke_generation(
                             customer_email=st.session_state["chosen_email"],
+                            email=st.session_state["email"],
                             model_id=st.session_state["model_id"],
                             output_length=int(st.session_state["output_length"]),
                             temperature=float(st.session_state["temperature"]),

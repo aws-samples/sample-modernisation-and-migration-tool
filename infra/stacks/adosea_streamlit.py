@@ -278,6 +278,7 @@ class AdoseaStreamlitStack(NestedStack):
             memory_limit_mib=self.ecs_memory,
             cpu=self.ecs_cpu,
             execution_role=task_execution_role,
+            task_role=task_execution_role,
         )
 
         fargate_task_definition.add_to_task_role_policy(
@@ -291,10 +292,11 @@ class AdoseaStreamlitStack(NestedStack):
                     "s3:AbortMultipartUpload",
                     "s3:CreateBucket",
                     "s3:PutObject",
+                    "s3:ListObjects",
                 ],
                 resources=[
-                    "arn:aws:s3:::kbc-kate-data-536610927373",
-                    "arn:aws:s3:::kbc-kate-data-536610927373/*",
+                    self.s3_data_bucket.bucket_arn,
+                    self.s3_data_bucket.bucket_arn + "/*",
                 ],
             )
         )

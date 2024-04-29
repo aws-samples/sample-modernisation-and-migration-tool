@@ -12,13 +12,10 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import datetime
 
 import aiohttp
 import boto3
 import streamlit as st
-
-from .s3_utils import S3Helper
 
 # constants
 API_URI = os.environ.get("API_URI")
@@ -26,6 +23,7 @@ WS_API_URI = os.environ.get("WS_API_URI")
 WS_SSL = (os.environ.get("WS_SSL", "True")) == "True"
 BEDROCK_REGION = os.environ.get("BEDROCK_REGION")
 account_id = boto3.client("sts").get_caller_identity()["Account"]
+EMAIL_GEN_LAMBDA_NAME = os.environ.get("EMAIL_GEN_LAMBDA_NAME")
 stack_name = "kbc-kate"
 cache_bucket = f"{stack_name.lower()}-data-{account_id}"
 output_prefix = "email"
@@ -38,6 +36,7 @@ LOGGER = logging.Logger("Invoke-GenA-API", level=logging.DEBUG)
 async def invoke_generation(  # noqa: C901
     access_token: str,
     customer_email: str,
+    email: str,
     model_id: str = "anthropic.claude-v2",
     embedding_model: str = "Cohere Embed",
     weight_llm: float = 0.7,
@@ -60,12 +59,11 @@ async def invoke_generation(  # noqa: C901
     temperature : float, optional
         Model inference temperature, by default 0.0
     """
-    streaming_placeholder = (
-        st.empty()
-    )  # container to display streamed response while generation is running
+    streaming_placeholder = st.empty()  # container to display streamed response while generation is running
 
     data = {
         "customer_email": customer_email,
+        "email": email,
         "model_params": {
             "model_id": model_id,
             "embedding_model": embedding_model,
@@ -92,15 +90,11 @@ async def invoke_generation(  # noqa: C901
             await send
             print("Waiting for messages")
             async for msg in ws:
+                print(f"Received message: {msg.data}")
                 if msg.type == aiohttp.WSMsgType.TEXT:
                     msg_data = json.loads(msg.data)
-                    if (
-                        "message" in msg_data
-                        and msg_data["message"] == "Internal server error"
-                    ):
-                        st.session_state[response_type] = (
-                            "ERROR: Internal server error."
-                        )
+                    if "message" in msg_data and msg_data["message"] == "Internal server error":
+                        st.session_state[response_type] = "ERROR: Internal server error."
                         await ws.close()
                         print("Close Websocket")
                         break
@@ -110,9 +104,10 @@ async def invoke_generation(  # noqa: C901
                             st.markdown(msg_data["answer"])
 
                     if "type" in msg_data and msg_data["type"] == "message":
-                        st.session_state[response_type] = msg_data["answer"]
+                        print(f"message response: {msg_data}")
+                        # st.session_state[response_type] = msg_data["type"]
                         for var in [
-                            "email",
+                            "llm_email",
                             "generation_stats",
                         ]:
                             if var in msg_data:
