@@ -67,8 +67,8 @@ The attributes may not be presented in the email with their name and should be i
 
 <customer email> {customer_email} </customer email>
 
-Respond to the email as a British Gas customer service agent only using the data in the email to respond.  If all the required attributes are present respond with a positive email confirming their meter read has been noted in our database.
-If some of the required attributes are missing respond with a negative email confirming their meter read has not been updated in our database and ask them to confirm the missing attributes.
+Respond to the email as a British Gas customer service agent only using the data in the email to respond.  If all the required attributes are present respond with a positive email confirming their meter reading has been noted in our database.
+If some of the required attributes are missing respond with a negative email confirming their meter reading has not been updated in our database and ask them to confirm the missing attributes.
         \n\nAssistant:
 """  # noqa: E501
     # prompt template
