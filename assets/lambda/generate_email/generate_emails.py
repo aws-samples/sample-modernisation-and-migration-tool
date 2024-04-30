@@ -10,6 +10,7 @@ import time
 from typing import Any, Dict
 
 import boto3
+import nltk
 from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
@@ -24,6 +25,7 @@ from model.bedrock import (
     verify_bedrock_client,
 )
 from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params
+from PIL import ImageFile
 from Prompter import classify_email_prompt, create_email_generation_prompt
 
 # from model.streaming import BedrockStreamingCallback
@@ -36,7 +38,13 @@ LOGGER = logging.Logger("Email-Generation", level=logging.DEBUG)
 HANDLER = logging.StreamHandler(sys.stdout)
 HANDLER.setFormatter(logging.Formatter("%(levelname)s | %(name)s | %(message)s"))
 LOGGER.addHandler(HANDLER)
+S3_BUCKET = os.environ["BUCKET_NAME"]
+S3_CLIENT = boto3.client("s3")
+NLTK_DATA = "/tmp/nltk_data"
+ImageFile.LOAD_TRUNCATED_IMAGES = True
 
+nltk.download("punkt", download_dir=NLTK_DATA)
+nltk.download("averaged_perceptron_tagger", download_dir=NLTK_DATA)
 
 #########################
 #         PARAMS
@@ -52,6 +60,7 @@ stack_name = "centrica-emails"
 cache_bucket = f"{stack_name.lower()}-data-{account_id}"
 cache_prefix = "cached_data/llm_response_cache"
 input_prefix = "inputs"
+
 
 #########################
 #         CLIENTS

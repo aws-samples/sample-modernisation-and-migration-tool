@@ -199,6 +199,7 @@ if chosen_email is not None:
         full_text += p.text
     # here goes the received customer email
     with st.expander(":email: Customer email thread.", expanded=False):
+        # st.image(fs.open('my-bucket/assets/blah.png', mode='rb').read())
         st.write(full_text)
 
     st.session_state["email"] = full_text
