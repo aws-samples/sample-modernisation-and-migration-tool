@@ -10,6 +10,7 @@ import time
 from typing import Any, Dict
 
 import boto3
+import docx2txt
 import nltk
 from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
@@ -25,8 +26,8 @@ from model.bedrock import (
     verify_bedrock_client,
 )
 from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params
-from PIL import ImageFile
-from Prompter import classify_email_prompt, create_email_generation_prompt
+from PIL import Image, ImageFile
+from Prompter import INSTRUCTIONS, classify_email_prompt, create_email_generation_prompt, create_few_shots
 
 # from model.streaming import BedrockStreamingCallback
 from utils.parsing import APIGatewayProxyEventV2WS
@@ -40,6 +41,7 @@ HANDLER.setFormatter(logging.Formatter("%(levelname)s | %(name)s | %(message)s")
 LOGGER.addHandler(HANDLER)
 S3_BUCKET = os.environ["BUCKET_NAME"]
 S3_CLIENT = boto3.client("s3")
+S3 = boto3.resource("s3")
 NLTK_DATA = "/tmp/nltk_data"
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
@@ -89,8 +91,7 @@ def _lambda_handler(
     ### PREPARATIONS
 
     # counters
-    time_start = time.time()
-    total_cost = 0
+    time.time()
 
     # parse event
     try:
@@ -114,6 +115,42 @@ def _lambda_handler(
 
     customer_email = body["customer_email"]
     email = body["email"]
+    # few shot images
+    few_shot_images = []
+    few_shot_filenames = []
+    bucket = S3.Bucket(S3_BUCKET)
+    for obj in bucket.objects.filter(Prefix="example_pictures/"):
+        if not obj.key.endswith("/"):
+            local_fs_file_path = f"/tmp/{obj.key.split('/', 1)[-1]}"
+            S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
+            LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
+            img = Image.open(local_fs_file_path)
+            few_shot_images.append(img)
+            few_shot_filenames.append(obj.key.split("/", 1)[-1])
+            LOGGER.info(f"Few_shot Image:{img}")
+
+
+    few_shots = create_few_shots(images=few_shot_images,file_names=few_shot_filenames) if few_shot_images else ""
+    LOGGER.info(f"few_shots: {few_shots}")
+
+    # get images
+    file_name = f"Example Emails/{customer_email}.docx"
+    local_file_path = f"/tmp/{file_name.split('/', 1)[-1]}"
+    img_file_path = "/tmp/img/"
+    LOGGER.info(f"Downloading {file_name} from S3 bucket {S3_BUCKET} to {local_file_path}.")
+    S3_CLIENT.download_file(S3_BUCKET, file_name, local_file_path)
+
+    if not os.path.exists(img_file_path):
+        os.makedirs(img_file_path)
+
+    img = Image.new("RGB",(1,1))
+    docx2txt.process(local_file_path, img_file_path)
+
+    if os.listdir(img_file_path):
+        LOGGER.info(f"Found images in {img_file_path}")
+        LOGGER.info(os.listdir(img_file_path))
+        img = Image.open(img_file_path+"image1.png")
+        LOGGER.info(f"Image:{img}")
 
     # get fixed model params
     model_id = body["model_params"]["model_id"]
@@ -172,7 +209,7 @@ def _lambda_handler(
     # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=email_prompt, verbose=True)
 
-    llm_response = llm_chain({"customer_email": email})
+    llm_response = llm_chain({"customer_email": email, "images":img, "few_shots": few_shots, "instructions":INSTRUCTIONS})
 
     email_llm_answer = parse_response(llm_response["text"], tag="summary")
     LOGGER.info(f"Generated email: {email_llm_answer}")

@@ -10,3 +10,5 @@ fastjsonschema
 tiktoken
 nltk
 yfinance==0.2.35
+pillow
+docx2txt
