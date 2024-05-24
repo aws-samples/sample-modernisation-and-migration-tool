@@ -166,6 +166,11 @@ with st.sidebar:
 #########################
 #      MAIN APP PAGE
 #########################
+
+email_text =""
+def update_email():
+        if email_text:
+            st.session_state["email"] = email_text
 with st.expander(":bulb: You are interacting with Generative AI enabled system. Expand to show instructions."):
     st.markdown(
         """- This page allows you to generate response emails.
@@ -174,21 +179,6 @@ with st.expander(":bulb: You are interacting with Generative AI enabled system. 
 """
     )
 if chosen_email is not None:
-    # submit button
-    if st.button(":writing_hand: Generate email"):
-        run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
-    # here goes the proposed email response
-    with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
-        st.markdown("Please generate an email to populate this section.")
-        st.markdown("")
-        LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
-        st.text_area(
-            "prompt",
-            key="prompt",
-            height=500,
-            label_visibility="collapsed",
-            value=st.session_state["llm_email"],
-        )
 
     # translating customer email to text
     body = bucket.Object(f"Example Emails/{chosen_email}.docx").get()["Body"].read()
@@ -198,12 +188,32 @@ if chosen_email is not None:
     for p in document.paragraphs:
         full_text += p.text
     # here goes the received customer email
-    with st.expander(":email: Customer email thread.", expanded=False):
-        # st.image(fs.open('my-bucket/assets/blah.png', mode='rb').read())
-        st.write(full_text)
-
     st.session_state["email"] = full_text
+    with st.expander(":email: Customer email thread.", expanded=True):
+        email_text = st.text_area(
+            "customer_email",
+            key="customer_email",
+            height=500,
+            label_visibility="collapsed",
+            on_change=update_email(),
+            value=st.session_state["email"],
+        )
 
+    st.session_state["email"] = email_text
+
+    # submit button
+    if st.button(":writing_hand: Generate email"):
+        run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
+    LOGGER.info(f"Email:{email_text}")
+    LOGGER.info(f"Session Email:{st.session_state['email']}")
+
+     # here goes the proposed email response
+
+    with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
+        st.markdown("Please generate an email to populate this section.")
+        st.markdown("")
+        LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
+        st.write(st.session_state["llm_email"])
 
 # button to clear results and download PDF
 if st.session_state["llm_email"] is not None:

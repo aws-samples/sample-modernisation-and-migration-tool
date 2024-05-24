@@ -7,3 +7,8 @@ icon="🏠"
 path="src/app_pages/Email.py"
 name="Email"
 icon="💬"
+
+[[pages]]
+path="src/app_pages/Interactive_Email.py"
+name="Interactive Email"
+icon=""
