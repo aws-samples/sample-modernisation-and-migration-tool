@@ -16,6 +16,8 @@ from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
+from category_attributes.system_check import HOME_MOVE_SYSTEM_CHECK_DICT, system_check
+from image_prompt import create_message_list
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
@@ -26,8 +28,14 @@ from model.bedrock import (
     verify_bedrock_client,
 )
 from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params
-from PIL import Image, ImageFile
-from Prompter import INSTRUCTIONS, classify_email_prompt, create_email_generation_prompt, create_few_shots
+from model.parser import parse_email_type, parse_json_string, parse_response_string
+from PIL import ImageFile
+from Prompter import (
+    INSTRUCTIONS,
+    classify_email_prompt,
+    create_email_generation_prompt,
+    extract_attributes_prompt,
+)
 
 # from model.streaming import BedrockStreamingCallback
 from utils.parsing import APIGatewayProxyEventV2WS
@@ -115,25 +123,21 @@ def _lambda_handler(
 
     customer_email = body["customer_email"]
     email = body["email"]
+
     # few shot images
-    few_shot_images = []
     few_shot_filenames = []
+    few_shot_images = []
     bucket = S3.Bucket(S3_BUCKET)
     for obj in bucket.objects.filter(Prefix="example_pictures/"):
         if not obj.key.endswith("/"):
             local_fs_file_path = f"/tmp/{obj.key.split('/', 1)[-1]}"
             S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
             LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
-            img = Image.open(local_fs_file_path)
-            few_shot_images.append(img)
+            few_shot_images.append(local_fs_file_path)
             few_shot_filenames.append(obj.key.split("/", 1)[-1])
-            LOGGER.info(f"Few_shot Image:{img}")
 
 
-    few_shots = create_few_shots(images=few_shot_images,file_names=few_shot_filenames) if few_shot_images else ""
-    LOGGER.info(f"few_shots: {few_shots}")
-
-    # get images
+    # get images in email
     file_name = f"Example Emails/{customer_email}.docx"
     local_file_path = f"/tmp/{file_name.split('/', 1)[-1]}"
     img_file_path = "/tmp/img/"
@@ -143,14 +147,13 @@ def _lambda_handler(
     if not os.path.exists(img_file_path):
         os.makedirs(img_file_path)
 
-    img = Image.new("RGB",(1,1))
     docx2txt.process(local_file_path, img_file_path)
 
-    if os.listdir(img_file_path):
-        LOGGER.info(f"Found images in {img_file_path}")
-        LOGGER.info(os.listdir(img_file_path))
-        img = Image.open(img_file_path+"image1.png")
-        LOGGER.info(f"Image:{img}")
+    img = []
+    filenames = []
+    for img_file in os.listdir(img_file_path):
+        img.append(img_file_path+img_file)
+        filenames.append(img_file)
 
     # get fixed model params
     model_id = body["model_params"]["model_id"]
@@ -201,17 +204,46 @@ def _lambda_handler(
     llm_response = llm_chain({"email": email})
 
     # parse LLM response
-    email_type = parse_response(llm_response["text"], tag="summary")
+    email_type = parse_email_type(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"LLM answer for email_type: {email_type}")
+
+
+    #create message list for email images
+    if img:
+        message_list = create_message_list(encoded_images=few_shot_images,file_names=few_shot_filenames, example_image=img[0])
+        LOGGER.info(f"Image final:{img}")
+        response = BEDROCK_CLIENT.invoke_model(
+                modelId=model_id,
+                body=json.dumps({"anthropic_version": "bedrock-2023-05-31",
+                                 "max_tokens":body["model_params"]["output_length"],
+                                 "messages":message_list}),
+                )
+        result = json.loads(response.get("body").read())
+        image_reading = result.get("content",[])[0]["text"]
+        LOGGER.info(f"LLM answer for image reading: {image_reading}")
+
+    image_reading = image_reading if img else ""
+
+    #extract attributes prompt
+    attributes_prompt = extract_attributes_prompt(email_type=email_type)
+    llm_chain = LLMChain(llm=llm, prompt=attributes_prompt, verbose=True)
+    llm_response_att = llm_chain({"email": email, "image_readings": image_reading})
+    LOGGER.info(f"LLM answer for attributes: {llm_response_att}")
+
+    #extracted attributes
+    response_json = parse_json_string(llm_response_att["text"])
+    LOGGER.info(f"Extracted attributes: {response_json}")
+
+    #complete system checks
+    system_check_dic = system_check(system_dic=HOME_MOVE_SYSTEM_CHECK_DICT, extracted_attributes=json.loads(response_json), email_type=email_type)
 
     # define email generation prompt using the email_type
     email_prompt = create_email_generation_prompt(email_type=email_type)
     # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=email_prompt, verbose=True)
-
-    llm_response = llm_chain({"customer_email": email, "images":img, "few_shots": few_shots, "instructions":INSTRUCTIONS})
-
-    email_llm_answer = parse_response(llm_response["text"], tag="summary")
+    llm_response = llm_chain({"customer_email": email, "extracted_attributes": response_json, "instructions":INSTRUCTIONS,"system_checks":system_check_dic})
+    #parse generated email response
+    email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"Generated email: {email_llm_answer}")
 
     # LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")
@@ -244,3 +276,4 @@ def lambda_handler(event: APIGatewayProxyEventV2WS, context: LambdaContext) -> D
         #   -> Access to connection_id raises a KeyError
         LOGGER.info("Received request from direct invocation")
     return _lambda_handler(event=event, context=context, message_service=message_service)
+
