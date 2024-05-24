@@ -64,7 +64,7 @@ def read_meter_image_prompt(PROMPT)-> PromptTemplate:
     )
 
 
-def extract_attributes_prompt(email_type:str) -> PromptTemplate:
+def extract_attributes_prompt() -> PromptTemplate:
     """
     Create a prompt template for LLM to extract attributes from the email
 
@@ -74,7 +74,7 @@ def extract_attributes_prompt(email_type:str) -> PromptTemplate:
         Prompt template in the LangChain format
     """
 
-    PROMPT_HEADER = """You are an AI assistant who is expert in extracting information from emails.
+    PROMPT = """You are an AI assistant who is expert in extracting information from emails.
 Carefully read the email given below in <email></email> tags.
 Extract attributes listed below in <attributes></attributes> tags from the document.
 The answer must contain the extracted attributes in JSON format. Do NOT include any other information in the answer.
@@ -121,93 +121,12 @@ Email:
 <email> {image_readings} {email} </email>
 
 Attributes to be extracted:
+    <attributes>
+        {attributes}
+        </attributes>
     """
-
-    if "Meter Reading" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Meter Reading Date: Date a meter reading took place
-        2. Meter Reading: Numerical output of the meter on a given date
-        3. Account Number:Unique Identifier related to the account
-        4. Account Holder Name: Names associated with the account
-        5. Address: Current Address related to the account
-        6. Discrepancy: Possible difference in meter reading estimated by British Gas vs the Account holder's reading
-        7. Meter Number: Unique Identifier of the meter associated to the account
-        8. Case Id: Case number attached to the email conversation
-        9. Email date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Bill Request" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Bill Date: Date a bill copy was requested
-        2. Case Id: Case number attached to the email conversation
-        3. Email date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Switch Home" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Out Date: The last day of service at their current address or the first day of service at the new address
-        2. Moving In Date: The last day of service at their current address or the first day of service at the new address
-        3. Moving Out Meter Reading: A gas or electric meter reading for moving out
-        4. Moving In Meter Reading: A gas or electric meter reading for moving in
-        4. Moving Out Address: Current Address related to the account
-        5. Moving In Address: New Address related to the account
-        5. Bank Details: Bank account number and sort code to be charged
-        6. Account Number:Unique Identifier related to the account
-        7. Account Holder Name: Names associated with the account
-        8. Case Id: Case number attached to the email conversation
-        9. Email date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Moving Out" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Date: The last day of service at their current address
-        2. Meter Reading: Numerical output of the meter on a given dat
-        3. Address: Current Address related to the account
-        4. Bank Details: Bank account number and sort code to be charged
-        5. Account Number:Unique Identifier related to the account
-        6. Account Holder Name: Names associated with the account
-        7. Case Id: Case number attached to the email conversation
-        8. Email Date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Moving In" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Date: The first day of service at the new address
-        2. Meter Reading: Numerical output of the meter on a given dat
-        3. Address: Current Address related to the account,
-        4. Bank Details: Bank account number and sort code to be charged
-        5. Account Number:Unique Identifier related to the account
-        6. Account Holder Name: Names associated with the account
-        7. Case Id: Case number attached to the email conversation
-        8. Email Date: Date the email was sent
-        </attributes>
-        """
-
-    else:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Date: The last day of service at their current address or the first day of service at the new address
-        2. Meter Reading: Numerical output of the meter on a given dat
-        3. Address: Current Address related to the account
-        4. Bank Details: Bank account number and sort code to be charged
-        5. Account Number:Unique Identifier related to the account
-        6. Account Holder Name: Names associated with the account
-        7. Email date: Date the email was sent
-        </attributes>
-        """
-
-    PROMPT = PROMPT_HEADER + PROMPT_TAIL
     return PromptTemplate(
-        input_variables=["email", "image_readings"],
+        input_variables=["email", "image_readings","attributes"],
         template=PROMPT,
     )
 
@@ -433,6 +352,7 @@ When writing the email response, follow the guidelines provided in the instructi
 Begin your response with:
 <response>
 
+<example>
 <customer_email>
 Email:
 

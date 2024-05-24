@@ -16,7 +16,8 @@ from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
-from category_attributes.system_check import HOME_MOVE_SYSTEM_CHECK_DICT, system_check
+from category_constants.category_attributes import ATTRIBUTES_DICT
+from category_constants.system_check import HOME_MOVE_SYSTEM_CHECK_DICT, system_check
 from image_prompt import create_message_list
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
@@ -225,9 +226,9 @@ def _lambda_handler(
     image_reading = image_reading if img else ""
 
     #extract attributes prompt
-    attributes_prompt = extract_attributes_prompt(email_type=email_type)
+    attributes_prompt = extract_attributes_prompt()
     llm_chain = LLMChain(llm=llm, prompt=attributes_prompt, verbose=True)
-    llm_response_att = llm_chain({"email": email, "image_readings": image_reading})
+    llm_response_att = llm_chain({"email": email, "image_readings": image_reading, "attributes":"\n".join(ATTRIBUTES_DICT[email_type])})
     LOGGER.info(f"LLM answer for attributes: {llm_response_att}")
 
     #extracted attributes
