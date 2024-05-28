@@ -121,15 +121,6 @@ Attributes to be extracted:
 
 def create_email_generation_prompt(email_type: str) -> PromptTemplate:
     PROMPT = """
-      <Inputs>
-{customer_email}
-{extracted_attributes}
-{instructions}
-{email_type}
-{required_attributes}
-{response_instructions}
-{system_checks}
-</Inputs>
     <Instructions Structure>
         1. Provide context on the task of responding to a customer email for British Gas related to a home move
         2. List the required and possible attributes with descriptions
