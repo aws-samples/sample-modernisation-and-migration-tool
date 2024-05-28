@@ -134,7 +134,55 @@ EXPECTED_STATE_DICT = {
 }
 
 FEW_SHOT_EXAMPLE_DICT = {
-    "Meter Reading":[],
+    "Meter Reading":["""<example>
+                     <customer_email>
+                     Hi I would like to update my meter reading for electricity 2099 for 3rd August 2022. Account No.AXXXXXX
+
+                     Mr Edward Cullen
+                     </customer_email>
+                     Output:
+                    <response>
+                    Dear Mr Edward Cullen,
+
+Thank you for providing your meter reading of 2099 on 3rd August 2022 for Account No. AXXXXXX. I can confirm that we have successfully updated your meter reading in our database.
+
+We appreciate you taking the time to submit your actual meter reading, which helps ensure accurate billing. Your next bill will reflect this updated meter reading.
+
+Please let us know if you have any other queries or concerns.
+
+Best regards,
+[Your Name]
+British Gas Customer Service
+
+                    </response>
+                     </example>
+
+                     <example>
+                     <customer_email>
+                     Hi I would like to update my meter reading for electricity 2099. Account No.AXXXXXX
+
+                     Mr Edward Cullen
+                     </customer_email>
+                     Output:
+                    <response>
+                    Dear Mr Edward Cullen,
+
+Thank you for providing your meter reading of 2099 for Account No. AXXXXXX. Can you please confirm the date this reading was taken, so that we can update your meter reading in our database.
+
+Just to let you know, it's really easy to use our other channels to submit your meter readings. You can submit your meter readings via:
+                    Your Online Account
+                    British Gas Energy App
+                    Meter Read Telephone Line: 0330 054 5340
+                If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us
+
+Please let us know if you have any other queries or concerns.
+
+Best regards,
+[Your Name]
+British Gas Customer Service
+
+                    </response>
+                     </example>"""],
     "Switch Home":["""<example>
 <customer_email>
 Email:
