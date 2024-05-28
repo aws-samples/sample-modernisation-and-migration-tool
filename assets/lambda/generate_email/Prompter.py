@@ -5,17 +5,6 @@ Helper function for creating the prompt
 
 from langchain import PromptTemplate
 
-INSTRUCTIONS = """Understand my needs - Express interest by using probing questions and asking the customer to elaborate where necessary. Speak in the customer's language and avoid internal jargon.
-
-Help me decide simply - Be clear by explaining any legal words or unknown definitions. Solve the customer's query before making any offers.
-
-Set me up - Provide clear instructions and summarize what you've done for the customer.
-
-Look after me - Thank the customer continually and explain that you're here to help. Reassure unhappy customers of better service in the future.
-
-Make me feel welcome - Use a warm and welcoming tone. Reinforce a positive experience at the end of the interaction.
-
-The key points emphasized are using clear language, solving the customer's issue, providing excellent follow-up, expressing empathy, and ending on a positive note to retain customers."""
 
 def classify_email_prompt() -> PromptTemplate:
     """
@@ -28,7 +17,7 @@ def classify_email_prompt() -> PromptTemplate:
     """
 
     PROMPT = """\n\nHuman: You are an expert AI assistant communicating with a human. The human is an account holder at British Gas who is interested in a response to their email.
-Given a human email select one of the following five categories. Only return the name of one category.
+Given a human email select one of the following categories. Only return the name of one category.
 Meter Reading. Select this category if the human question is related to meter readings.
 Bill Request. Select this category if the human question is related to bill copy requests.
 Make Payment. Select this category if the human question is related to making a payment.
@@ -64,7 +53,7 @@ def read_meter_image_prompt(PROMPT)-> PromptTemplate:
     )
 
 
-def extract_attributes_prompt(email_type:str) -> PromptTemplate:
+def extract_attributes_prompt() -> PromptTemplate:
     """
     Create a prompt template for LLM to extract attributes from the email
 
@@ -74,7 +63,7 @@ def extract_attributes_prompt(email_type:str) -> PromptTemplate:
         Prompt template in the LangChain format
     """
 
-    PROMPT_HEADER = """You are an AI assistant who is expert in extracting information from emails.
+    PROMPT = """You are an AI assistant who is expert in extracting information from emails.
 Carefully read the email given below in <email></email> tags.
 Extract attributes listed below in <attributes></attributes> tags from the document.
 The answer must contain the extracted attributes in JSON format. Do NOT include any other information in the answer.
@@ -121,97 +110,56 @@ Email:
 <email> {image_readings} {email} </email>
 
 Attributes to be extracted:
+    <attributes>
+        {attributes}
+        </attributes>
     """
-
-    if "Meter Reading" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Meter Reading Date: Date a meter reading took place
-        2. Meter Reading: Numerical output of the meter on a given date
-        3. Account Number:Unique Identifier related to the account
-        4. Account Holder Name: Names associated with the account
-        5. Address: Current Address related to the account
-        6. Discrepancy: Possible difference in meter reading estimated by British Gas vs the Account holder's reading
-        7. Meter Number: Unique Identifier of the meter associated to the account
-        8. Case Id: Case number attached to the email conversation
-        9. Email date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Bill Request" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Bill Date: Date a bill copy was requested
-        2. Case Id: Case number attached to the email conversation
-        3. Email date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Switch Home" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Out Date: The last day of service at their current address or the first day of service at the new address
-        2. Moving In Date: The last day of service at their current address or the first day of service at the new address
-        3. Moving Out Meter Reading: A gas or electric meter reading for moving out
-        4. Moving In Meter Reading: A gas or electric meter reading for moving in
-        4. Moving Out Address: Current Address related to the account
-        5. Moving In Address: New Address related to the account
-        5. Bank Details: Bank account number and sort code to be charged
-        6. Account Number:Unique Identifier related to the account
-        7. Account Holder Name: Names associated with the account
-        8. Case Id: Case number attached to the email conversation
-        9. Email date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Moving Out" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Date: The last day of service at their current address
-        2. Meter Reading: Numerical output of the meter on a given dat
-        3. Address: Current Address related to the account
-        4. Bank Details: Bank account number and sort code to be charged
-        5. Account Number:Unique Identifier related to the account
-        6. Account Holder Name: Names associated with the account
-        7. Case Id: Case number attached to the email conversation
-        8. Email Date: Date the email was sent
-        </attributes>
-        """
-
-    elif "Moving In" in email_type:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Date: The first day of service at the new address
-        2. Meter Reading: Numerical output of the meter on a given dat
-        3. Address: Current Address related to the account,
-        4. Bank Details: Bank account number and sort code to be charged
-        5. Account Number:Unique Identifier related to the account
-        6. Account Holder Name: Names associated with the account
-        7. Case Id: Case number attached to the email conversation
-        8. Email Date: Date the email was sent
-        </attributes>
-        """
-
-    else:
-        PROMPT_TAIL = """
-        <attributes>
-        1. Moving Date: The last day of service at their current address or the first day of service at the new address
-        2. Meter Reading: Numerical output of the meter on a given dat
-        3. Address: Current Address related to the account
-        4. Bank Details: Bank account number and sort code to be charged
-        5. Account Number:Unique Identifier related to the account
-        6. Account Holder Name: Names associated with the account
-        7. Email date: Date the email was sent
-        </attributes>
-        """
-
-    PROMPT = PROMPT_HEADER + PROMPT_TAIL
     return PromptTemplate(
-        input_variables=["email", "image_readings"],
+        input_variables=["email", "image_readings","attributes"],
         template=PROMPT,
     )
 
 def create_email_generation_prompt(email_type: str) -> PromptTemplate:
+    PROMPT = """
+    <Instructions Structure>
+        1. Provide context on the task of responding to a customer email for British Gas related to a home move
+        2. List the required and possible attributes with descriptions
+        3. Explain how to identify attributes from the customer email
+        4. Give instructions on how to respond based on different scenarios:
+        5. Instruct to use the provided guidelines for writing the email response
+    </Instructions Structure>
+
+    <Instructions>
+    You will be responding to a customer email for British Gas related to a {email_type}. The email will contain attributes about the customer's {email_type} details.
+
+    There are required attributes and possible attributes that may be present in the email:
+
+    Required Attributes:
+    {required_attributes}
+
+    The attributes may not be explicitly labeled in the email. You will need to identify them based on the context and content of the email. The extracted attributes will be provided in XML tags like this:
+    <extracted_attributes>{extracted_attributes}</extracted_attributes>
+
+    Here are the instructions for how to respond:
+    <response_instructions>{response_instructions}</response_instructions>
+
+    When writing the email response, follow the guidelines provided in the guidelines XML tags:
+    <guidelines>{instructions}</guidelines>
+
+    Begin your response with:
+    <response>
+
+    {few_shot_examples}
+
+    </Instructions>"""
+
+    return PromptTemplate(
+            template=PROMPT,
+            input_variables=["customer_email", "extracted_attributes", "instructions","system_checks", "email_type", "response_instructions", "few_shot_examples", "required_attributes"],
+        )
+
+
+def create_email_generation_prompt2(email_type: str) -> PromptTemplate:
     """
     Create a prompt template for LLM
     email_type: str
@@ -433,6 +381,7 @@ When writing the email response, follow the guidelines provided in the instructi
 Begin your response with:
 <response>
 
+<example>
 <customer_email>
 Email:
 

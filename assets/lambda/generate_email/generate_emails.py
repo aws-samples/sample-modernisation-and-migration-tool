@@ -16,7 +16,14 @@ from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
-from category_attributes.system_check import HOME_MOVE_SYSTEM_CHECK_DICT, system_check
+from category_constants.category_attributes import (
+    ATTRIBUTES_DICT,
+    FEW_SHOT_EXAMPLE_DICT,
+    INSTRUCTIONS,
+    INSTRUCTIONS_DICT,
+    REQUIRED_ATTRIBUTES_DICT,
+)
+from category_constants.system_check import HOME_MOVE_SYSTEM_CHECK_DICT, system_check
 from image_prompt import create_message_list
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
@@ -31,7 +38,6 @@ from model.params import Action, BedrockParams, ModelSpecificParams, load_model_
 from model.parser import parse_email_type, parse_json_string, parse_response_string
 from PIL import ImageFile
 from Prompter import (
-    INSTRUCTIONS,
     classify_email_prompt,
     create_email_generation_prompt,
     extract_attributes_prompt,
@@ -225,9 +231,9 @@ def _lambda_handler(
     image_reading = image_reading if img else ""
 
     #extract attributes prompt
-    attributes_prompt = extract_attributes_prompt(email_type=email_type)
+    attributes_prompt = extract_attributes_prompt()
     llm_chain = LLMChain(llm=llm, prompt=attributes_prompt, verbose=True)
-    llm_response_att = llm_chain({"email": email, "image_readings": image_reading})
+    llm_response_att = llm_chain({"email": email, "image_readings": image_reading, "attributes":"\n".join(ATTRIBUTES_DICT[email_type])})
     LOGGER.info(f"LLM answer for attributes: {llm_response_att}")
 
     #extracted attributes
@@ -241,7 +247,11 @@ def _lambda_handler(
     email_prompt = create_email_generation_prompt(email_type=email_type)
     # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=email_prompt, verbose=True)
-    llm_response = llm_chain({"customer_email": email, "extracted_attributes": response_json, "instructions":INSTRUCTIONS,"system_checks":system_check_dic})
+    llm_response = llm_chain({"customer_email": email, "extracted_attributes": response_json,
+                              "instructions":INSTRUCTIONS,"system_checks":system_check_dic,
+                              "response_instructions":INSTRUCTIONS_DICT[email_type], "few_shot_examples":FEW_SHOT_EXAMPLE_DICT[email_type],
+                              "required_attributes":REQUIRED_ATTRIBUTES_DICT[email_type],
+                              "email_type":email_type})
     #parse generated email response
     email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"Generated email: {email_llm_answer}")
