@@ -120,7 +120,6 @@ for obj in bucket.objects.filter(Prefix="Example Emails/"):
         list_of_buckets.append(str(obj.key).split("/")[-1].rsplit(".", 1)[0])
 # sidebar
 with st.sidebar:
-
     # answer generation
     ai_model = st.selectbox(
         label="Language model:",

@@ -2,7 +2,6 @@
 Helper function for creating the prompt
 """
 
-
 from langchain import PromptTemplate
 
 
@@ -36,7 +35,7 @@ Other category. Select this category if the human question is completely unrelat
     )
 
 
-def read_meter_image_prompt(PROMPT)-> PromptTemplate:
+def read_meter_image_prompt(PROMPT) -> PromptTemplate:
     """
     Create a prompt template for LLM to read meter image
 
@@ -46,7 +45,7 @@ def read_meter_image_prompt(PROMPT)-> PromptTemplate:
         Prompt template in the LangChain format
     """
 
-    PROMPT += "<images> {email_images} </images> " # noqa: E501
+    PROMPT += "<images> {email_images} </images> "  # noqa: E501
     return PromptTemplate(
         input_variables=["email_images"],
         template=PROMPT,
@@ -115,45 +114,57 @@ Attributes to be extracted:
         </attributes>
     """
     return PromptTemplate(
-        input_variables=["email", "image_readings","attributes"],
+        input_variables=["email", "image_readings", "attributes"],
         template=PROMPT,
     )
 
+
 def create_email_generation_prompt(email_type: str) -> PromptTemplate:
     PROMPT = """
-    <Instructions Structure>
-        1. Provide context on the task of responding to a customer email for British Gas related to a {email_type}
-        2. List the required and possible attributes with descriptions
-        3. Explain how to identify attributes from the customer email
-        4. Give instructions on how to respond based on different scenarios:
-        5. Instruct to use the provided guidelines for writing the email response
-    </Instructions Structure>
+<Instructions Structure>
+    1. Provide context on the task of responding to a customer email for British Gas related to a {email_type}
+    2. List the required and possible attributes with descriptions
+    3. Explain how to identify attributes from the customer email
+    4. Give instructions on how to respond based on different scenarios:
+    5. Instruct to use the provided guidelines for writing the email response
+</Instructions Structure>
 
-    <Instructions>
-    You will be responding to a customer email for British Gas related to a {email_type}. The email will contain attributes about the customer's {email_type} details.
+<Instructions>
+You will be responding to a customer email for British Gas related to a {email_type}. The email will contain attributes about the customer's {email_type} details.
 
-    There are required attributes and possible attributes that may be present in the email:
+There are required attributes and possible attributes that may be present in the email:
 
-    Required Attributes:
-    {required_attributes}
+Required Attributes:
+{required_attributes}
 
-    The attributes may not be explicitly labeled in the email. You will need to identify them based on the context and content of the email. The extracted attributes will be provided in XML tags like this:
-    <extracted_attributes>{extracted_attributes}</extracted_attributes>
+The attributes may not be explicitly labeled in the email. You will need to identify them based on the context and content of the email. The extracted attributes will be provided in XML tags like this:
+<extracted_attributes>{extracted_attributes}</extracted_attributes>
 
-    Here are the instructions for how to respond:
-    <response_instructions>{response_instructions}</response_instructions>
+Here are the instructions for how to respond:
+<response_instructions>{response_instructions}</response_instructions>
 
-    When writing the email response, follow the guidelines provided in the guidelines XML tags:
-    <guidelines>{instructions}</guidelines>
+When writing the email response, follow the guidelines provided in the guidelines XML tags:
+<guidelines>{instructions}</guidelines>    
 
-    Begin your response with:
-    <response>
+{few_shot_examples}
 
-    {few_shot_examples}
+Return your response in the following format:
+<response>
+response email here
+</response>
 
-    </Instructions>"""
+</Instructions>"""
 
     return PromptTemplate(
-            template=PROMPT,
-            input_variables=["customer_email", "extracted_attributes", "instructions","system_checks", "email_type", "response_instructions", "few_shot_examples", "required_attributes"],
-        )
+        template=PROMPT,
+        input_variables=[
+            "customer_email",
+            "extracted_attributes",
+            "instructions",
+            "system_checks",
+            "email_type",
+            "response_instructions",
+            "few_shot_examples",
+            "required_attributes",
+        ],
+    )

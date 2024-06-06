@@ -64,9 +64,7 @@ nltk.download("averaged_perceptron_tagger", download_dir=NLTK_DATA)
 
 BEDROCK_ROLE_ARN = os.environ["BEDROCK_ROLE_ARN"]
 BEDROCK_REGION = os.environ["BEDROCK_REGION"]
-BEDROCK_CONFIG = Config(
-    connect_timeout=60, read_timeout=300, retries={"max_attempts": 10}
-)
+BEDROCK_CONFIG = Config(connect_timeout=60, read_timeout=300, retries={"max_attempts": 10})
 
 # path where we cache json response data
 account_id = boto3.client("sts").get_caller_identity()["Account"]
@@ -82,9 +80,7 @@ input_prefix = "inputs"
 
 dynamodb = boto3.resource("dynamodb")
 MODEL_PARAMS_TABLE = dynamodb.Table(os.environ["MODEL_PARAMS_TABLE_NAME"])
-BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(
-    BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG
-)
+BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
 
 
 #########################
@@ -146,9 +142,7 @@ def _lambda_handler(
     file_name = f"Example Emails/{customer_email}.docx"
     local_file_path = f"/tmp/{file_name.split('/', 1)[-1]}"
     img_file_path = "/tmp/img/"
-    LOGGER.info(
-        f"Downloading {file_name} from S3 bucket {S3_BUCKET} to {local_file_path}."
-    )
+    LOGGER.info(f"Downloading {file_name} from S3 bucket {S3_BUCKET} to {local_file_path}.")
     S3_CLIENT.download_file(S3_BUCKET, file_name, local_file_path)
 
     if not os.path.exists(img_file_path):
@@ -178,12 +172,8 @@ def _lambda_handler(
             max_tokens=body["model_params"]["output_length"],
             stop_sequences=fixed_params["STOP_WORDS"],
             temperature=body["model_params"]["temperature"],
-            top_p=(
-                fixed_params["TOP_P"] if fixed_params.get("TOP_P") is not None else 1
-            ),
-            top_k=(
-                fixed_params["TOP_K"] if fixed_params.get("TOP_K") is not None else 0
-            ),
+            top_p=(fixed_params["TOP_P"] if fixed_params.get("TOP_P") is not None else 1),
+            top_k=(fixed_params["TOP_K"] if fixed_params.get("TOP_K") is not None else 0),
         ),
     )
     LOGGER.info(f"MODEL_PARAMS: {model_params.to_dict()}")
@@ -192,9 +182,7 @@ def _lambda_handler(
     global BEDROCK_CLIENT, EXPIRATION
     if not verify_bedrock_client(EXPIRATION):
         LOGGER.info("Bedrock client expired, will refresh token.")
-        BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(
-            BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG
-        )
+        BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
 
     # set up LLM
     LOGGER.info("Using Bedrock LLM.")
@@ -284,9 +272,7 @@ def _lambda_handler(
         }
     )
     # parse generated email response
-    email_llm_answer = parse_response_string(
-        parse_response(llm_response["text"], tag="summary")
-    )
+    email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"Generated email: {email_llm_answer}")
 
     # LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")
@@ -304,9 +290,7 @@ def _lambda_handler(
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)
 @event_source(data_class=APIGatewayProxyEventV2WS)
-def lambda_handler(
-    event: APIGatewayProxyEventV2WS, context: LambdaContext
-) -> Dict[str, Any]:
+def lambda_handler(event: APIGatewayProxyEventV2WS, context: LambdaContext) -> Dict[str, Any]:
     message_service = MessageDeliveryService()
     try:
         # Event source: API Gateway
@@ -314,16 +298,10 @@ def lambda_handler(
         if connection_id:
             LOGGER.info("Received WebSocket request: enabling WebSocket support")
             endpoint_url = f"https://{event.request_context.domain_name}/{event.request_context.stage}"
-            message_service.attach(
-                WebSocketPublisher(
-                    endpoint_url=endpoint_url, connection_id=connection_id
-                )
-            )
+            message_service.attach(WebSocketPublisher(endpoint_url=endpoint_url, connection_id=connection_id))
     except KeyError:
         # Event source: Direct invocation
         #   -> Payloads are assumed not to feature a request_context field
         #   -> Access to connection_id raises a KeyError
         LOGGER.info("Received request from direct invocation")
-    return _lambda_handler(
-        event=event, context=context, message_service=message_service
-    )
+    return _lambda_handler(event=event, context=context, message_service=message_service)

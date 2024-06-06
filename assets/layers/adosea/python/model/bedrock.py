@@ -100,9 +100,7 @@ def get_aws_auth():
 def create_bedrock_client(bedrock_role_arn, bedrock_region, bedrock_config=None):
     if bedrock_role_arn != "None":
         sts_connection = boto3.client("sts")
-        acct_bedrock = sts_connection.assume_role(
-            RoleArn=bedrock_role_arn, RoleSessionName="cross_account_bedrock"
-        )
+        acct_bedrock = sts_connection.assume_role(RoleArn=bedrock_role_arn, RoleSessionName="cross_account_bedrock")
 
         access_key = acct_bedrock["Credentials"]["AccessKeyId"]
         secret_key = acct_bedrock["Credentials"]["SecretAccessKey"]
@@ -178,9 +176,7 @@ def parse_response(response: str, tag: str) -> str:
     """
 
     try:
-        formatted_response = response.split(f"<{tag}>", maxsplit=1)[-1].rsplit(
-            f"</{tag}>", maxsplit=1
-        )[0]
+        formatted_response = response.split(f"<{tag}>", maxsplit=1)[-1].rsplit(f"</{tag}>", maxsplit=1)[0]
     except Exception:
         formatted_response = response
 
@@ -195,9 +191,7 @@ def calculate_num_tokens(text: str, encoding_name: str = "cl100k_base") -> int:
     return len(encoding.encode(text))
 
 
-def calculate_bedrock_cost(
-    model_id: str, num_input_tokens: int, num_output_tokens: int
-) -> float:
+def calculate_bedrock_cost(model_id: str, num_input_tokens: int, num_output_tokens: int) -> float:
     """
     Return the number of tokens in a text string
     """
@@ -205,7 +199,4 @@ def calculate_bedrock_cost(
     cost_per_1000_input_tokens = MODEL_COSTS[model_id]["input_1000_tokens"]
     cost_per_1000_output_tokens = MODEL_COSTS[model_id]["output_1000_tokens"]
 
-    return (
-        num_input_tokens / 1000 * cost_per_1000_input_tokens
-        + num_output_tokens / 1000 * cost_per_1000_output_tokens
-    )
+    return num_input_tokens / 1000 * cost_per_1000_input_tokens + num_output_tokens / 1000 * cost_per_1000_output_tokens

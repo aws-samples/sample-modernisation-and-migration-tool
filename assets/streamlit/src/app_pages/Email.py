@@ -167,10 +167,14 @@ with st.sidebar:
 #      MAIN APP PAGE
 #########################
 
-email_text =""
+email_text = ""
+
+
 def update_email():
-        if email_text:
-            st.session_state["email"] = email_text
+    if email_text:
+        st.session_state["email"] = email_text
+
+
 with st.expander(":bulb: You are interacting with Generative AI enabled system. Expand to show instructions."):
     st.markdown(
         """- This page allows you to generate response emails.
@@ -179,7 +183,6 @@ with st.expander(":bulb: You are interacting with Generative AI enabled system. 
 """
     )
 if chosen_email is not None:
-
     # translating customer email to text
     body = bucket.Object(f"Example Emails/{chosen_email}.docx").get()["Body"].read()
     file_doc = io.BytesIO(body)
@@ -207,7 +210,7 @@ if chosen_email is not None:
     LOGGER.info(f"Email:{email_text}")
     LOGGER.info(f"Session Email:{st.session_state['email']}")
 
-     # here goes the proposed email response
+    # here goes the proposed email response
 
     with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
         st.markdown("Please generate an email to populate this section.")

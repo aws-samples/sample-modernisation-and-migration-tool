@@ -1,4 +1,3 @@
-
 import json
 from typing import Dict
 
@@ -26,29 +25,30 @@ has_open_tasks: if open tasks are present in ensek or salesforce (BOOLEAN)
 """
 
 HOME_MOVE_SYSTEM_CHECK_DICT = {
-"case_id": None,
-"account_id": None,
-"move_type": None,
-"has_open_switch_event": None,
-"meter_reads": None,
-"move_in_date": None,
-"move_out_date": None,
-"move_in_address": None,
-"move_out_address": None,
-"is_address_bg_supplied": None,
-"is_supply_lost": None,
-"supplier_type": None,
-"last_recorded_bill_date": None,
-"last_recorded_read_date": None,
-"has_already_completed_move": None,
-"occupier_start_date": None,
-"salesforce_account_number": None,
-"ensek_account_number": None,
-"ensek_opening_reads": None,
-"has_open_tasks": None
+    "case_id": None,
+    "account_id": None,
+    "move_type": None,
+    "has_open_switch_event": None,
+    "meter_reads": None,
+    "move_in_date": None,
+    "move_out_date": None,
+    "move_in_address": None,
+    "move_out_address": None,
+    "is_address_bg_supplied": None,
+    "is_supply_lost": None,
+    "supplier_type": None,
+    "last_recorded_bill_date": None,
+    "last_recorded_read_date": None,
+    "has_already_completed_move": None,
+    "occupier_start_date": None,
+    "salesforce_account_number": None,
+    "ensek_account_number": None,
+    "ensek_opening_reads": None,
+    "has_open_tasks": None,
 }
 
-def system_check(system_dic:Dict, extracted_attributes:json, email_type:str) -> Dict:
+
+def system_check(system_dic: Dict, extracted_attributes: json, email_type: str) -> Dict:
     system_dic["case_id"] = extracted_attributes["Case Id"]
     system_dic["account_id"] = extracted_attributes["Account Number"]
     system_dic["is_address_bg_supplied"] = 1
@@ -63,17 +63,18 @@ def system_check(system_dic:Dict, extracted_attributes:json, email_type:str) -> 
         system_dic["move_out_address"] = extracted_attributes["Moving Out Address"]
         system_dic["move_in_date"] = extracted_attributes["Moving In Date"]
         system_dic["move_out_date"] = extracted_attributes["Moving In Date"]
-        system_dic ["meter_reads"] = extracted_attributes["Moving Out Meter Reading"]
+        system_dic["meter_reads"] = extracted_attributes["Moving Out Meter Reading"]
     elif "Moving Out" in email_type:
         system_dic["move_out_address"] = extracted_attributes["Address"]
         system_dic["move_out_date"] = extracted_attributes["Moving Date"]
-        system_dic ["meter_reads"] = extracted_attributes["Meter Reading"]
+        system_dic["meter_reads"] = extracted_attributes["Meter Reading"]
     elif "Moving In" in email_type:
         system_dic["move_in_address"] = extracted_attributes["Address"]
         system_dic["move_in_date"] = extracted_attributes["Moving Date"]
-        system_dic ["meter_reads"] = extracted_attributes["Meter Reading"]
+        system_dic["meter_reads"] = extracted_attributes["Meter Reading"]
 
     return system_dic
+
 
 def system_update():
     return ""

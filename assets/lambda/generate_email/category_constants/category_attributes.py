@@ -1,5 +1,6 @@
 ATTRIBUTES_DICT = {
-    "Meter Reading":["1. Meter Reading Date: Date a meter reading took place",
+    "Meter Reading": [
+        "1. Meter Reading Date: Date a meter reading took place",
         "2. Meter Reading: Numerical output of the meter on a given date",
         "3. Account Number:Unique Identifier related to the account",
         "4. Account Holder Name: Names associated with the account",
@@ -7,8 +8,10 @@ ATTRIBUTES_DICT = {
         "6. Discrepancy: Possible difference in meter reading estimated by British Gas vs the Account holder's reading",
         "7. Meter Number: Unique Identifier of the meter associated to the account",
         "8. Case Id: Case number attached to the email conversation",
-        "9. Email date: Date the email was sent",],
-    "Switch Home":["1. Moving Out Date: The last day of service at their current address or the first day of service at the new address",
+        "9. Email date: Date the email was sent",
+    ],
+    "Switch Home": [
+        "1. Moving Out Date: The last day of service at their current address or the first day of service at the new address",
         "2. Moving In Date: The last day of service at their current address or the first day of service at the new address",
         "3. Moving Out Meter Reading: A gas or electric meter reading for moving out",
         "4. Moving In Meter Reading: A gas or electric meter reading for moving in",
@@ -18,58 +21,76 @@ ATTRIBUTES_DICT = {
         "6. Account Number:Unique Identifier related to the account",
         "7. Account Holder Name: Names associated with the account",
         "8. Case Id: Case number attached to the email conversation",
-        "9. Email date: Date the email was sent",],
-    "Moving In": ["1. Moving Date: The first day of service at the new address",
+        "9. Email date: Date the email was sent",
+    ],
+    "Moving In": [
+        "1. Moving Date: The first day of service at the new address",
         "2. Meter Reading: Numerical output of the meter on a given date",
         "3. Address: Current Address related to the account",
         "4. Bank Details: Bank account number and sort code to be charged",
         "5. Account Number:Unique Identifier related to the account",
         "6. Account Holder Name: Names associated with the account",
         "7. Case Id: Case number attached to the email conversation",
-        "8. Email Date: Date the email was sent",],
-    "Moving Out": ["1. Moving Date: The last day of service at their current address",
+        "8. Email Date: Date the email was sent",
+    ],
+    "Moving Out": [
+        "1. Moving Date: The last day of service at their current address",
         "2. Meter Reading: Numerical output of the meter on a given date",
         "3. Address: Current Address related to the account",
         "4. Bank Details: Bank account number and sort code to be charged",
         "5. Account Number:Unique Identifier related to the account",
         "6. Account Holder Name: Names associated with the account",
         "7. Case Id: Case number attached to the email conversation",
-        "8. Email Date: Date the email was sent",],
-    "Bill Requests":["1. Bill Date: Date a bill copy was requested",
+        "8. Email Date: Date the email was sent",
+    ],
+    "Bill Requests": [
+        "1. Bill Date: Date a bill copy was requested",
         "2. Case Id: Case number attached to the email conversation",
-        "3. Email date: Date the email was sent",],
-    "Make Payment":[],
-    "Other":["1. Moving Date: The last day of service at their current address or the first day of service at the new address",
+        "3. Email date: Date the email was sent",
+    ],
+    "Make Payment": [],
+    "Other": [
+        "1. Moving Date: The last day of service at their current address or the first day of service at the new address",
         "2. Meter Reading: Numerical output of the meter on a given date",
         "3. Address: Current Address related to the account",
         "4. Bank Details: Bank account number and sort code to be charged",
         "5. Account Number:Unique Identifier related to the account",
         "6. Account Holder Name: Names associated with the account",
-        "7. Email date: Date the email was sent",],
+        "7. Email date: Date the email was sent",
+    ],
 }
 
 REQUIRED_ATTRIBUTES_DICT = {
-    "Meter Reading":["Meter Reading Date: Date a meter reading took place",
-                    "Meter Reading: Numerical output of the meter on a given date"],
-    "Switch Home":["Moving Out Date: The last day of service at their current address; this must be before or on the date the email was sent",
-                    "Moving in Date: The first day of service at the new address; this must be before or on the date the email was sent",
-                    "Moving Out Meter Reading: A gas or electric meter reading for moving out",
-                    "Moving In Meter Reading: A gas or electric meter reading for moving in",
-                    "Moving Out Address: Current Address related to the account",
-                    "Moving In Address: New Address related to the account"],
-    "Moving In": ["Moving Date: The first day of service at the new address; this must be before or on the date the email was sent",
-                "Meter Reading: Numerical output of the meter on a given date",
-                "Address: Current address related to the account"],
-    "Moving Out": ["Moving Date: The last day of service at their current address or the first day of service at the new address; this must be before or on the date the email was sent",
-                "Meter Reading: Numerical output of the meter on a given date",
-                "Address: Current Address related to the account"],
-    "Bill Requests":[],
-    "Make Payment":[],
-    "Other":[],
+    "Meter Reading": [
+        "Meter Reading Date: Date a meter reading took place",
+        "Meter Reading: Numerical output of the meter on a given date",
+    ],
+    "Switch Home": [
+        "Moving Out Date: The last day of service at their current address; this must be before or on the date the email was sent",
+        "Moving in Date: The first day of service at the new address; this must be before or on the date the email was sent",
+        "Moving Out Meter Reading: A gas or electric meter reading for moving out",
+        "Moving In Meter Reading: A gas or electric meter reading for moving in",
+        "Moving Out Address: Current Address related to the account",
+        "Moving In Address: New Address related to the account",
+    ],
+    "Moving In": [
+        "Moving Date: The first day of service at the new address; this must be before or on the date the email was sent",
+        "Meter Reading: Numerical output of the meter on a given date",
+        "Address: Current address related to the account",
+    ],
+    "Moving Out": [
+        "Moving Date: The last day of service at their current address or the first day of service at the new address; this must be before or on the date the email was sent",
+        "Meter Reading: Numerical output of the meter on a given date",
+        "Address: Current Address related to the account",
+    ],
+    "Bill Requests": [],
+    "Make Payment": [],
+    "Other": [],
 }
 
 INSTRUCTIONS_DICT = {
-    "Meter Reading":["""
+    "Meter Reading": [
+        """
                      1. If all the required attributes have are present in the extracted attributes or the customer email:
                     Respond with a positive confirmation that their meter read details have been noted in our database.
 
@@ -80,8 +101,10 @@ INSTRUCTIONS_DICT = {
                     British Gas Energy App
                     Meter Read Telephone Line: 0330 054 5340
                 If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us
-                     """],
-    "Switch Home":["""1. If the Moving Out Date or Moving In Date in the extracted attributes is after the date the email date or the Moving Out Date is in the future:
+                     """
+    ],
+    "Switch Home": [
+        """1. If the Moving Out Date or Moving In Date in the extracted attributes is after the date the email date or the Moving Out Date is in the future:
                     Ask the customer to initiate the home move process after they have moved into their new address. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
 
                     2. If all the required attributes have a non null value in the extracted attributes:
@@ -92,8 +115,10 @@ INSTRUCTIONS_DICT = {
 
                     4. If any of the other required attributes (Moving Out Date, Moving In Date, Moving Out Address, Moving In Address) are null in the extracted attributes:
                     Respond with a negative confirmation that their home move details could not be updated in the database. Ask them to provide the missing required attributes. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
-                    """],
-    "Moving In": ["""1. If the Moving Date is after the Email Date or the Moving Date is in the future, ask the customer to initiate the home move after they have moved in.
+                    """
+    ],
+    "Moving In": [
+        """1. If the Moving Date is after the Email Date or the Moving Date is in the future, ask the customer to initiate the home move after they have moved in.
 
             2. If all the required attributes (Moving Date, Meter Reading, Address) are present, respond with a positive email confirming their home move has been noted and encourage them to set up a direct debit at www.britishgas.co.uk/set_up_dd.
 
@@ -102,8 +127,10 @@ INSTRUCTIONS_DICT = {
             4. If the Meter Reading attribute is not present and they do not consent to estimated reads, ask them to reply when they have their first meter reads.
 
             5. If any of the required attributes are missing, respond with a negative email stating their home move has not been updated and ask them to provide the missing information.
-                """],
-    "Moving Out": ["""1. If the Moving Date in the extracted attributes is after the date the email date or the Moving Date is in the future:
+                """
+    ],
+    "Moving Out": [
+        """1. If the Moving Date in the extracted attributes is after the date the email date or the Moving Date is in the future:
                 Ask the customer to initiate the home move process after they have moved into their new address
 
                 2. If all the required attributes (Moving Date, Meter Reading, Address) are present in the extracted attributes:
@@ -114,27 +141,35 @@ INSTRUCTIONS_DICT = {
 
                 4. If any of the other required attributes (Moving Date, Address) are missing from the extracted attributes:
                 Respond with a negative confirmation that their home move details could not be updated in the database
-                """],
-    "Bill Requests":["""
-                    """],
-    "Make Payment":["""
-                    """],
-    "Other":["""
-                    """],
+                """
+    ],
+    "Bill Requests": [
+        """
+                    """
+    ],
+    "Make Payment": [
+        """
+                    """
+    ],
+    "Other": [
+        """
+                    """
+    ],
 }
 
 EXPECTED_STATE_DICT = {
-    "Meter Reading":[],
-    "Switch Home":[],
+    "Meter Reading": [],
+    "Switch Home": [],
     "Moving In": [],
     "Moving Out": [],
-    "Bill Requests":[],
-    "Make Payment":[],
-    "Other":[],
+    "Bill Requests": [],
+    "Make Payment": [],
+    "Other": [],
 }
 
 FEW_SHOT_EXAMPLE_DICT = {
-    "Meter Reading":["""<example>
+    "Meter Reading": [
+        """<example>
                      <customer_email>
                      Hi I would like to update my meter reading for electricity 2099 for 3rd August 2022. Account No.AXXXXXX
 
@@ -182,8 +217,10 @@ Best regards,
 British Gas Customer Service
 
                     </response>
-                     </example>"""],
-    "Switch Home":["""<example>
+                     </example>"""
+    ],
+    "Switch Home": [
+        """<example>
 <customer_email>
 Email:
 
@@ -235,8 +272,10 @@ Thank you again for choosing British Gas. We wish you all the best in your new h
 
 Sincerely, [Your name] British Gas Customer Service
 </response>
-</example>"""],
-    "Moving In": ["""
+</example>"""
+    ],
+    "Moving In": [
+        """
     <example>
     <customer_email>
 Email:
@@ -263,8 +302,10 @@ Thank you again for choosing British Gas. We wish you all the best in your new h
 
 Sincerely, [Your name] British Gas Customer Service
 </response>
-</example>"""],
-    "Moving Out": ["""<example>
+</example>"""
+    ],
+    "Moving Out": [
+        """<example>
 <customer_email>
 Email:
 
@@ -290,14 +331,17 @@ Thank you again for choosing British Gas. We wish you all the best in your new h
 
 Sincerely, [Your name] British Gas Customer Service
 </response>
-</example>"""],
-    "Bill Requests":[],
-    "Make Payment":[],
-    "Other":[],
+</example>"""
+    ],
+    "Bill Requests": [],
+    "Make Payment": [],
+    "Other": [],
 }
 
-def format_list(list:[])-> str:
+
+def format_list(list: []) -> str:
     return ""
+
 
 INSTRUCTIONS = """Understand my needs - Express interest by using probing questions and asking the customer to elaborate where necessary. Speak in the customer's language and avoid internal jargon.
 

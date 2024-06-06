@@ -183,9 +183,7 @@ class AdoseaAPIConstructs(Construct):
             self,
             f"{self.stack_name}-chat-history",
             table_name=f"{self.stack_name}-chat-history",
-            partition_key=ddb.Attribute(
-                name="SessionId", type=ddb.AttributeType.STRING
-            ),
+            partition_key=ddb.Attribute(name="SessionId", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
