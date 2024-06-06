@@ -6,7 +6,6 @@ cdk.out/*
 .venv/*
 assets/lambda/genai/init_model_params/.ipynb_checkpoints/*
 assets/lambda/genai/.ipynb_checkpoints/*
-assets/lambda/genai/api_rag/.ipynb_checkpoints/*
 assets/streamlit/.ipynb_checkpoints/*
 assets/streamlit/src/.ipynb_checkpoints/*
 assets/streamlit/src/app_pages/.ipynb_checkpoints/*

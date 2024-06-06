@@ -89,8 +89,7 @@ class AdoseaAPIConstructs(Construct):
         self.create_dynamodb()
         self.create_roles()
         self.create_lambda_functions()
-        self.websocket_construct.add_route("rag", self.email_gen_lambda)
-        # self.websocket_construct.add_route("rag", self.rag_lambda)
+        self.websocket_construct.add_route("generate", self.email_gen_lambda)
 
         # authorizer = HttpIamAuthorizer()
         authorizer = HttpUserPoolAuthorizer(
@@ -184,7 +183,9 @@ class AdoseaAPIConstructs(Construct):
             self,
             f"{self.stack_name}-chat-history",
             table_name=f"{self.stack_name}-chat-history",
-            partition_key=ddb.Attribute(name="SessionId", type=ddb.AttributeType.STRING),
+            partition_key=ddb.Attribute(
+                name="SessionId", type=ddb.AttributeType.STRING
+            ),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
@@ -218,39 +219,6 @@ class AdoseaAPIConstructs(Construct):
         )
 
     ## **************** Lambda Functions ****************
-    def create_lambda_functions(self):
-        ## ********* RAG *********
-        self.rag_lambda = _lambda.DockerImageFunction(
-            self,
-            f"{self.stack_name}-rag-lambda",
-            architecture=self._architecture,
-            code=_lambda.DockerImageCode.from_image_asset(
-                "./assets",
-                file="lambda/genai/api_rag/Dockerfile",
-                build_args={
-                    "REQUIREMENTS_CODE": "layers/libraries/bedrock",
-                    "FUNCTION_CODE": "lambda/genai/api_rag/genai_api_rag.py",
-                },
-            ),
-            function_name=f"{self.stack_name}-genai-api-rag",
-            memory_size=4096,
-            timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
-            environment={
-                "TABLE_NAME": self.chat_history_table.table_name,
-                "BUCKET_NAME": self.s3_data_bucket.bucket_name,
-                "BEDROCK_REGION": self.bedrock_region,
-                "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
-                "MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
-                "RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
-            },
-            role=self.lambda_rag_role,
-        )
-        self.rag_lambda.add_alias(
-            "Warm",
-            provisioned_concurrent_executions=0,
-            description="Alias used for Lambda provisioned concurrency",
-        )
-
     def create_lambda_functions(self):
         ## ********* RAG *********
         self.email_gen_lambda = _lambda.DockerImageFunction(
@@ -290,7 +258,7 @@ class AdoseaAPIConstructs(Construct):
             f"{self.stack_name}-logs-db-streams-lambda",
             runtime=self._python_runtime,
             architecture=self._architecture,
-            code=_lambda.Code.from_asset("./assets/lambda/genai/logs_db_streams"),
+            code=_lambda.Code.from_asset("./assets/lambda/db_logs/logs_db_streams"),
             handler="logs_db_streams.lambda_handler",
             function_name=f"{self.stack_name}-logs-db-streams",
             memory_size=256,

@@ -29,15 +29,11 @@ from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
 from messaging.service import MessageDeliveryService
-from model.bedrock import (
-    create_bedrock_client,
-    parse_response,
-    verify_bedrock_client,
-)
+from model.bedrock import create_bedrock_client, parse_response, verify_bedrock_client
 from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params
 from model.parser import parse_email_type, parse_json_string, parse_response_string
 from PIL import ImageFile
-from Prompter import (
+from prompter import (
     classify_email_prompt,
     create_email_generation_prompt,
     extract_attributes_prompt,
@@ -68,7 +64,9 @@ nltk.download("averaged_perceptron_tagger", download_dir=NLTK_DATA)
 
 BEDROCK_ROLE_ARN = os.environ["BEDROCK_ROLE_ARN"]
 BEDROCK_REGION = os.environ["BEDROCK_REGION"]
-BEDROCK_CONFIG = Config(connect_timeout=60, read_timeout=300, retries={"max_attempts": 10})
+BEDROCK_CONFIG = Config(
+    connect_timeout=60, read_timeout=300, retries={"max_attempts": 10}
+)
 
 # path where we cache json response data
 account_id = boto3.client("sts").get_caller_identity()["Account"]
@@ -84,7 +82,9 @@ input_prefix = "inputs"
 
 dynamodb = boto3.resource("dynamodb")
 MODEL_PARAMS_TABLE = dynamodb.Table(os.environ["MODEL_PARAMS_TABLE_NAME"])
-BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
+BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(
+    BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG
+)
 
 
 #########################
@@ -142,12 +142,13 @@ def _lambda_handler(
             few_shot_images.append(local_fs_file_path)
             few_shot_filenames.append(obj.key.split("/", 1)[-1])
 
-
     # get images in email
     file_name = f"Example Emails/{customer_email}.docx"
     local_file_path = f"/tmp/{file_name.split('/', 1)[-1]}"
     img_file_path = "/tmp/img/"
-    LOGGER.info(f"Downloading {file_name} from S3 bucket {S3_BUCKET} to {local_file_path}.")
+    LOGGER.info(
+        f"Downloading {file_name} from S3 bucket {S3_BUCKET} to {local_file_path}."
+    )
     S3_CLIENT.download_file(S3_BUCKET, file_name, local_file_path)
 
     if not os.path.exists(img_file_path):
@@ -158,7 +159,7 @@ def _lambda_handler(
     img = []
     filenames = []
     for img_file in os.listdir(img_file_path):
-        img.append(img_file_path+img_file)
+        img.append(img_file_path + img_file)
         filenames.append(img_file)
 
     # get fixed model params
@@ -177,8 +178,12 @@ def _lambda_handler(
             max_tokens=body["model_params"]["output_length"],
             stop_sequences=fixed_params["STOP_WORDS"],
             temperature=body["model_params"]["temperature"],
-            top_p=(fixed_params["TOP_P"] if fixed_params.get("TOP_P") is not None else 1),
-            top_k=(fixed_params["TOP_K"] if fixed_params.get("TOP_K") is not None else 0),
+            top_p=(
+                fixed_params["TOP_P"] if fixed_params.get("TOP_P") is not None else 1
+            ),
+            top_k=(
+                fixed_params["TOP_K"] if fixed_params.get("TOP_K") is not None else 0
+            ),
         ),
     )
     LOGGER.info(f"MODEL_PARAMS: {model_params.to_dict()}")
@@ -187,7 +192,9 @@ def _lambda_handler(
     global BEDROCK_CLIENT, EXPIRATION
     if not verify_bedrock_client(EXPIRATION):
         LOGGER.info("Bedrock client expired, will refresh token.")
-        BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
+        BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(
+            BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG
+        )
 
     # set up LLM
     LOGGER.info("Using Bedrock LLM.")
@@ -213,47 +220,73 @@ def _lambda_handler(
     email_type = parse_email_type(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"LLM answer for email_type: {email_type}")
 
-
-    #create message list for email images
+    # create message list for email images
     if img:
-        message_list = create_message_list(encoded_images=few_shot_images,file_names=few_shot_filenames, example_image=img[0])
+        message_list = create_message_list(
+            encoded_images=few_shot_images,
+            file_names=few_shot_filenames,
+            example_image=img[0],
+        )
         LOGGER.info(f"Image final:{img}")
         response = BEDROCK_CLIENT.invoke_model(
-                modelId=model_id,
-                body=json.dumps({"anthropic_version": "bedrock-2023-05-31",
-                                 "max_tokens":body["model_params"]["output_length"],
-                                 "messages":message_list}),
-                )
+            modelId=model_id,
+            body=json.dumps(
+                {
+                    "anthropic_version": "bedrock-2023-05-31",
+                    "max_tokens": body["model_params"]["output_length"],
+                    "messages": message_list,
+                }
+            ),
+        )
         result = json.loads(response.get("body").read())
-        image_reading = result.get("content",[])[0]["text"]
+        image_reading = result.get("content", [])[0]["text"]
         LOGGER.info(f"LLM answer for image reading: {image_reading}")
 
     image_reading = image_reading if img else ""
 
-    #extract attributes prompt
+    # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
     llm_chain = LLMChain(llm=llm, prompt=attributes_prompt, verbose=True)
-    llm_response_att = llm_chain({"email": email, "image_readings": image_reading, "attributes":"\n".join(ATTRIBUTES_DICT[email_type])})
+    llm_response_att = llm_chain(
+        {
+            "email": email,
+            "image_readings": image_reading,
+            "attributes": "\n".join(ATTRIBUTES_DICT[email_type]),
+        }
+    )
     LOGGER.info(f"LLM answer for attributes: {llm_response_att}")
 
-    #extracted attributes
+    # extracted attributes
     response_json = parse_json_string(llm_response_att["text"])
     LOGGER.info(f"Extracted attributes: {response_json}")
 
-    #complete system checks
-    system_check_dic = system_check(system_dic=HOME_MOVE_SYSTEM_CHECK_DICT, extracted_attributes=json.loads(response_json), email_type=email_type)
+    # complete system checks
+    system_check_dic = system_check(
+        system_dic=HOME_MOVE_SYSTEM_CHECK_DICT,
+        extracted_attributes=json.loads(response_json),
+        email_type=email_type,
+    )
 
     # define email generation prompt using the email_type
     email_prompt = create_email_generation_prompt(email_type=email_type)
     # send to LLM
     llm_chain = LLMChain(llm=llm, prompt=email_prompt, verbose=True)
-    llm_response = llm_chain({"customer_email": email, "extracted_attributes": response_json,
-                              "instructions":INSTRUCTIONS,"system_checks":system_check_dic,
-                              "response_instructions":INSTRUCTIONS_DICT[email_type], "few_shot_examples":FEW_SHOT_EXAMPLE_DICT[email_type],
-                              "required_attributes":REQUIRED_ATTRIBUTES_DICT[email_type],
-                              "email_type":email_type})
-    #parse generated email response
-    email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="summary"))
+    llm_response = llm_chain(
+        {
+            "customer_email": email,
+            "extracted_attributes": response_json,
+            "instructions": INSTRUCTIONS,
+            "system_checks": system_check_dic,
+            "response_instructions": INSTRUCTIONS_DICT[email_type],
+            "few_shot_examples": FEW_SHOT_EXAMPLE_DICT[email_type],
+            "required_attributes": REQUIRED_ATTRIBUTES_DICT[email_type],
+            "email_type": email_type,
+        }
+    )
+    # parse generated email response
+    email_llm_answer = parse_response_string(
+        parse_response(llm_response["text"], tag="summary")
+    )
     LOGGER.info(f"Generated email: {email_llm_answer}")
 
     # LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")
@@ -271,7 +304,9 @@ def _lambda_handler(
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)
 @event_source(data_class=APIGatewayProxyEventV2WS)
-def lambda_handler(event: APIGatewayProxyEventV2WS, context: LambdaContext) -> Dict[str, Any]:
+def lambda_handler(
+    event: APIGatewayProxyEventV2WS, context: LambdaContext
+) -> Dict[str, Any]:
     message_service = MessageDeliveryService()
     try:
         # Event source: API Gateway
@@ -279,11 +314,16 @@ def lambda_handler(event: APIGatewayProxyEventV2WS, context: LambdaContext) -> D
         if connection_id:
             LOGGER.info("Received WebSocket request: enabling WebSocket support")
             endpoint_url = f"https://{event.request_context.domain_name}/{event.request_context.stage}"
-            message_service.attach(WebSocketPublisher(endpoint_url=endpoint_url, connection_id=connection_id))
+            message_service.attach(
+                WebSocketPublisher(
+                    endpoint_url=endpoint_url, connection_id=connection_id
+                )
+            )
     except KeyError:
         # Event source: Direct invocation
         #   -> Payloads are assumed not to feature a request_context field
         #   -> Access to connection_id raises a KeyError
         LOGGER.info("Received request from direct invocation")
-    return _lambda_handler(event=event, context=context, message_service=message_service)
-
+    return _lambda_handler(
+        event=event, context=context, message_service=message_service
+    )

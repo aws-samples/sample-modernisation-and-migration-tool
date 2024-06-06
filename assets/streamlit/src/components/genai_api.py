@@ -59,7 +59,9 @@ async def invoke_generation(  # noqa: C901
     temperature : float, optional
         Model inference temperature, by default 0.0
     """
-    streaming_placeholder = st.empty()  # container to display streamed response while generation is running
+    streaming_placeholder = (
+        st.empty()
+    )  # container to display streamed response while generation is running
 
     data = {
         "customer_email": customer_email,
@@ -73,7 +75,7 @@ async def invoke_generation(  # noqa: C901
         },
     }
 
-    params = {"action": "rag", "data": data}
+    params = {"action": "generate", "data": data}
     headers = {"Authorization": access_token}
 
     response_type = "llm_email"
@@ -93,8 +95,13 @@ async def invoke_generation(  # noqa: C901
                 print(f"Received message: {msg.data}")
                 if msg.type == aiohttp.WSMsgType.TEXT:
                     msg_data = json.loads(msg.data)
-                    if "message" in msg_data and msg_data["message"] == "Internal server error":
-                        st.session_state[response_type] = "ERROR: Internal server error."
+                    if (
+                        "message" in msg_data
+                        and msg_data["message"] == "Internal server error"
+                    ):
+                        st.session_state[response_type] = (
+                            "ERROR: Internal server error."
+                        )
                         await ws.close()
                         print("Close Websocket")
                         break
