@@ -38,9 +38,12 @@ def parse_response_string(text: str) -> str:
     except Exception:
         text = text.strip()
 
-    # text = re.sub(r"\n\n+", ",", text)
+    try:
+        text = text.split("</thinking>")[1]
+    except Exception:
+        text = text.strip()
 
-    print(text)
+    # text = re.sub(r"\n\n+", ",", text)
 
     return text  # ast.literal_eval(text)
 

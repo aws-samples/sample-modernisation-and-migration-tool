@@ -23,7 +23,8 @@ Make Payment. Select this category if the human question is related to making a 
 Switch Home. Select this category if the human question is related to moving an account from one address to another.
 Moving Out. Select this category if the human question is related to moving out of a home.
 Moving In. Select this category if the human question is related to moving into a new home.
-Other category. Select this category if the human question is completely unrelated to the email database with customer issues and complaints.
+Complaints. Select this category if the human email is a complaint or the customer wants to make a complaint or the customer is expressing dissatisfaction.
+Other category. Select this category if the human question is completely unrelated to the email database.
 <email>
 {email}
 </email>
@@ -120,19 +121,9 @@ Attributes to be extracted:
 
 
 def create_email_generation_prompt(email_type: str) -> PromptTemplate:
-    PROMPT = """
-<Instructions Structure>
-    1. Provide context on the task of responding to a customer email for British Gas related to a {email_type}
-    2. List the required and possible attributes with descriptions
-    3. Explain how to identify attributes from the customer email
-    4. Give instructions on how to respond based on different scenarios:
-    5. Instruct to use the provided guidelines for writing the email response
-</Instructions Structure>
+    PROMPT = """<Instructions>You are an AI assistant who is expert in replying to customer service emails. You will be responding to a customer email for British Gas related to a {email_type}. The email will contain attributes about the customer's {email_type} details.
 
-<Instructions>
-You will be responding to a customer email for British Gas related to a {email_type}. The email will contain attributes about the customer's {email_type} details.
-
-There are required attributes and extracted attributes that may be present in the email.
+There are required attributes and extracted attributes that may be present in the email or the extracted attributes.
 The attributes may not be explicitly labeled in the email. You will need to identify them based on the context and content of the email. 
 The required attributes will be provided in XML tags of required_attributes. The extracted attributes will be provided in XML tags of extracted_attributes.
 

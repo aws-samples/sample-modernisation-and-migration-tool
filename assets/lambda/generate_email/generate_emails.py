@@ -306,11 +306,10 @@ def _lambda_handler(
             "email_type": email_type,
         }
     )
+    LOGGER.info(f"Generation llm call output: {llm_response}")
     # parse generated email response
     email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="response"))
     LOGGER.info(f"Generated email: {email_llm_answer}")
-
-    # LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")
 
     # response
     serialized_response_body = json.dumps(
