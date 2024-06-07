@@ -10,7 +10,7 @@ File content:
 import re
 
 
-def parse_json_string(text: str) -> dict:
+def parse_json_string(text: str) -> str:
     """
     Parse dict from LLM response string
     """
@@ -21,19 +21,13 @@ def parse_json_string(text: str) -> dict:
 
     text = re.sub(r"\n\n+", ",", text)
 
-    print(text)
-
     if not text.startswith("{") and not text.startswith("["):
         text = "{" + text
     if not text.endswith("}") and not text.endswith("]"):
         text = text + "}"
 
-    text = text.replace("}}", "}")
-    text = text.replace("{{", "{")
+    return text.replace("}}", "}").replace("{{", "{")
 
-    print(text)
-
-    return text#ast.literal_eval(text)
 
 def parse_response_string(text: str) -> str:
     """
@@ -44,11 +38,12 @@ def parse_response_string(text: str) -> str:
     except Exception:
         text = text.strip()
 
-    #text = re.sub(r"\n\n+", ",", text)
+    # text = re.sub(r"\n\n+", ",", text)
 
     print(text)
 
-    return text#ast.literal_eval(text)
+    return text  # ast.literal_eval(text)
+
 
 def parse_email_type(text: str) -> str:
     if "Meter Reading" in text:

@@ -79,7 +79,7 @@ def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
     with thinking_placeholder.container():
         with st.chat_message(name="assistant", avatar=assistant_avatar):
             if st.session_state["chosen_email"] is not None:
-                with st.spinner("Generating summary content..."):
+                with st.spinner("Generating email content..."):
                     asyncio.run(
                         genai_api.invoke_generation(
                             customer_email=st.session_state["chosen_email"],

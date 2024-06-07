@@ -132,28 +132,29 @@ def create_email_generation_prompt(email_type: str) -> PromptTemplate:
 <Instructions>
 You will be responding to a customer email for British Gas related to a {email_type}. The email will contain attributes about the customer's {email_type} details.
 
-There are required attributes and possible attributes that may be present in the email:
-
-Required Attributes:
-{required_attributes}
-
-The attributes may not be explicitly labeled in the email. You will need to identify them based on the context and content of the email. The extracted attributes will be provided in XML tags like this:
-<extracted_attributes>{extracted_attributes}</extracted_attributes>
+There are required attributes and extracted attributes that may be present in the email.
+The attributes may not be explicitly labeled in the email. You will need to identify them based on the context and content of the email. 
+The required attributes will be provided in XML tags of required_attributes. The extracted attributes will be provided in XML tags of extracted_attributes.
 
 Here are the instructions for how to respond:
 <response_instructions>{response_instructions}</response_instructions>
 
 When writing the email response, follow the guidelines provided in the guidelines XML tags:
-<guidelines>{instructions}</guidelines>    
+<guidelines>{instructions}</guidelines>
+</Instructions>
+
+Required Attributes:
+<required_attributes>{required_attributes}</required_attributes>
+
+Extracted Attributes:
+<extracted_attributes>{extracted_attributes}</extracted_attributes>
 
 {few_shot_examples}
 
-Return your response in the following format:
-<response>
-response email here
-</response>
-
-</Instructions>"""
+<customer_email>{customer_email}</customer_email>
+Output:
+Here is the response email:
+"""
 
     return PromptTemplate(
         template=PROMPT,
@@ -161,7 +162,6 @@ response email here
             "customer_email",
             "extracted_attributes",
             "instructions",
-            "system_checks",
             "email_type",
             "response_instructions",
             "few_shot_examples",

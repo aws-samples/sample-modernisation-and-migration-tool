@@ -48,32 +48,59 @@ HOME_MOVE_SYSTEM_CHECK_DICT = {
 }
 
 
-def system_check(system_dic: Dict, extracted_attributes: json, email_type: str) -> Dict:
-    system_dic["case_id"] = extracted_attributes["Case Id"]
-    system_dic["account_id"] = extracted_attributes["Account Number"]
-    system_dic["is_address_bg_supplied"] = 1
-    system_dic["is_supply_lost"] = 0
-    system_dic["last_recorded_bill_date"] = "2022-01-01"
-    system_dic["last_recorded_read_date"] = "2022-01-01"
-    system_dic["has_already_completed_move"] = 0
-    system_dic["has_open_tasks"] = 0
+def read_from_system(extracted_attributes: dict, email_type: str) -> dict:
+    # TODO
+    # extracted_attributes["Case Id"]
+    # extracted_attributes["Account Number"]
+
+    # if "Switch Home" in email_type:
+    #     extracted_attributes["Moving In Address"]
+    #     extracted_attributes["Moving Out Address"]
+    #     extracted_attributes["Moving In Date"]
+    #     extracted_attributes["Moving In Date"]
+    #     extracted_attributes["Moving Out Meter Reading"]
+    # elif "Moving Out" in email_type:
+    #     extracted_attributes["Address"]
+    #     extracted_attributes["Moving Date"]
+    #     extracted_attributes["Meter Reading"]
+    # elif "Moving In" in email_type:
+    #     extracted_attributes["Address"]
+    #     extracted_attributes["Moving Date"]
+    #     extracted_attributes["Meter Reading"]
+    # else:  # Meter Reading
+    #     extracted_attributes["Meter Reading"]
+
+    return extracted_attributes
+
+
+def system_check(system_dict: Dict, extracted_attributes: json, email_type: str) -> Dict:
+    system_dict["case_id"] = extracted_attributes["Case Id"]
+    system_dict["account_id"] = extracted_attributes["Account Number"]
+    system_dict["is_address_bg_supplied"] = 1
+    system_dict["is_supply_lost"] = 0
+    system_dict["last_recorded_bill_date"] = "2022-01-01"
+    system_dict["last_recorded_read_date"] = "2022-01-01"
+    system_dict["has_already_completed_move"] = 0
+    system_dict["has_open_tasks"] = 0
 
     if "Switch Home" in email_type:
-        system_dic["move_in_address"] = extracted_attributes["Moving In Address"]
-        system_dic["move_out_address"] = extracted_attributes["Moving Out Address"]
-        system_dic["move_in_date"] = extracted_attributes["Moving In Date"]
-        system_dic["move_out_date"] = extracted_attributes["Moving In Date"]
-        system_dic["meter_reads"] = extracted_attributes["Moving Out Meter Reading"]
+        system_dict["move_in_address"] = extracted_attributes["Moving In Address"]
+        system_dict["move_out_address"] = extracted_attributes["Moving Out Address"]
+        system_dict["move_in_date"] = extracted_attributes["Moving In Date"]
+        system_dict["move_out_date"] = extracted_attributes["Moving In Date"]
+        system_dict["meter_reads"] = extracted_attributes["Moving Out Meter Reading"]
     elif "Moving Out" in email_type:
-        system_dic["move_out_address"] = extracted_attributes["Address"]
-        system_dic["move_out_date"] = extracted_attributes["Moving Date"]
-        system_dic["meter_reads"] = extracted_attributes["Meter Reading"]
+        system_dict["move_out_address"] = extracted_attributes["Address"]
+        system_dict["move_out_date"] = extracted_attributes["Moving Date"]
+        system_dict["meter_reads"] = extracted_attributes["Meter Reading"]
     elif "Moving In" in email_type:
-        system_dic["move_in_address"] = extracted_attributes["Address"]
-        system_dic["move_in_date"] = extracted_attributes["Moving Date"]
-        system_dic["meter_reads"] = extracted_attributes["Meter Reading"]
+        system_dict["move_in_address"] = extracted_attributes["Address"]
+        system_dict["move_in_date"] = extracted_attributes["Moving Date"]
+        system_dict["meter_reads"] = extracted_attributes["Meter Reading"]
+    else:  # Meter Reading
+        system_dict["meter_reads"] = extracted_attributes["Meter Reading"]
 
-    return system_dic
+    return system_dict
 
 
 def system_update():

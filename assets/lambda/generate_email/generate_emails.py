@@ -5,8 +5,10 @@
 import json
 import logging
 import os
+import re
 import sys
 import time
+from datetime import datetime
 from typing import Any, Dict
 
 import boto3
@@ -23,7 +25,7 @@ from category_constants.category_attributes import (
     INSTRUCTIONS_DICT,
     REQUIRED_ATTRIBUTES_DICT,
 )
-from category_constants.system_check import HOME_MOVE_SYSTEM_CHECK_DICT, system_check
+from category_constants.system_check import read_from_system
 from image_prompt import create_message_list
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
@@ -86,6 +88,39 @@ BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REG
 #########################
 #        HANDLER
 #########################
+
+
+def camelize(string):
+    return "".join(string.split(" "))
+
+
+def convert_types(d):
+    quarterdateformat = "%Y-%m-%d"
+    for k, v in d.items():
+        new_v = v
+        if isinstance(v, str):
+            # match for float
+            if re.match(r"(-?\d+\.?\d*)", v):
+                try:
+                    if "." in v:
+                        new_v = float(v)
+                    else:
+                        new_v = int(v)
+                except:
+                    new_v = v
+
+            # match for date
+            if re.match(r"([12]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))", v):
+                new_v = datetime.strptime(v, quarterdateformat).date()
+
+        d[k] = new_v
+    # d = {camelize(k): v for k, v in d.items()}
+    print(d)
+    return d
+
+
+def surround_float_with_quotes(text):
+    return re.sub(r"(-?\d+\.?\d*)", r'"\1"', text)
 
 
 # ruff: noqa: C901
@@ -228,6 +263,8 @@ def _lambda_handler(
         )
         result = json.loads(response.get("body").read())
         image_reading = result.get("content", [])[0]["text"]
+        if '"' not in image_reading:
+            image_reading = surround_float_with_quotes(image_reading)
         LOGGER.info(f"LLM answer for image reading: {image_reading}")
 
     image_reading = image_reading if img else ""
@@ -245,13 +282,12 @@ def _lambda_handler(
     LOGGER.info(f"LLM answer for attributes: {llm_response_att}")
 
     # extracted attributes
-    response_json = parse_json_string(llm_response_att["text"])
-    LOGGER.info(f"Extracted attributes: {response_json}")
+    extracted_att_dict = json.loads(parse_json_string(llm_response_att["text"]), object_hook=convert_types)
+    LOGGER.info(f"Extracted attributes: {extracted_att_dict}")
 
     # complete system checks
-    system_check_dic = system_check(
-        system_dic=HOME_MOVE_SYSTEM_CHECK_DICT,
-        extracted_attributes=json.loads(response_json),
+    system_check_dict = read_from_system(
+        extracted_attributes=extracted_att_dict,
         email_type=email_type,
     )
 
@@ -262,17 +298,16 @@ def _lambda_handler(
     llm_response = llm_chain(
         {
             "customer_email": email,
-            "extracted_attributes": response_json,
+            "extracted_attributes": json.dumps(system_check_dict),
             "instructions": INSTRUCTIONS,
-            "system_checks": system_check_dic,
             "response_instructions": INSTRUCTIONS_DICT[email_type],
             "few_shot_examples": FEW_SHOT_EXAMPLE_DICT[email_type],
-            "required_attributes": REQUIRED_ATTRIBUTES_DICT[email_type],
+            "required_attributes": json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
             "email_type": email_type,
         }
     )
     # parse generated email response
-    email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="summary"))
+    email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="response"))
     LOGGER.info(f"Generated email: {email_llm_answer}")
 
     # LOGGER.info(f"LLM answer for time series prompt - single sentence: {stock_movement_event}")

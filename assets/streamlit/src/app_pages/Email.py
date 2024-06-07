@@ -147,7 +147,7 @@ with st.sidebar:
     )
     doc_length = st.slider(
         label="Max email length:",
-        value=1000,
+        value=4000,
         min_value=100,
         max_value=8191,
         key="output_length",
@@ -213,10 +213,12 @@ if chosen_email is not None:
     # here goes the proposed email response
 
     with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
-        st.markdown("Please generate an email to populate this section.")
-        st.markdown("")
-        LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
-        st.write(st.session_state["llm_email"])
+        if "llm_email" not in st.session_state:
+            st.markdown("Please generate an email to populate this section.")
+            st.markdown("")
+        else:
+            LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
+            st.write(st.session_state["llm_email"])
 
 # button to clear results and download PDF
 if st.session_state["llm_email"] is not None:
