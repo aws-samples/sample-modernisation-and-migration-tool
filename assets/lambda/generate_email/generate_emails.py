@@ -18,13 +18,7 @@ from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
-from category_constants.category_attributes import (
-    ATTRIBUTES_DICT,
-    FEW_SHOT_EXAMPLE_DICT,
-    INSTRUCTIONS,
-    INSTRUCTIONS_DICT,
-    REQUIRED_ATTRIBUTES_DICT,
-)
+from category_constants.category_attributes import INSTRUCTIONS, POSSIBLE_ATTRIBUTES_DICT, REQUIRED_ATTRIBUTES_DICT
 from category_constants.system_check import read_from_system
 from image_prompt import create_message_list
 from langchain.chains import LLMChain
@@ -272,11 +266,20 @@ def _lambda_handler(
     # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
     llm_chain = LLMChain(llm=llm, prompt=attributes_prompt, verbose=True)
+    attributes = []
+    counter = 1
+    for k, v in REQUIRED_ATTRIBUTES_DICT[email_type].items():
+        attributes.append(f"{counter}. {k}: {v}")
+        counter += 1
+    for k, v in POSSIBLE_ATTRIBUTES_DICT[email_type].items():
+        attributes.append(f"{counter}. {k}: {v}")
+        counter += 1
+
     llm_response_att = llm_chain(
         {
             "email": email,
             "image_readings": image_reading,
-            "attributes": "\n".join(ATTRIBUTES_DICT[email_type]),
+            "attributes": "\n".join(attributes),
         }
     )
     LOGGER.info(f"LLM answer for attributes: {llm_response_att}")
@@ -300,15 +303,14 @@ def _lambda_handler(
             "customer_email": email,
             "extracted_attributes": json.dumps(system_check_dict),
             "instructions": INSTRUCTIONS,
-            "response_instructions": INSTRUCTIONS_DICT[email_type],
-            "few_shot_examples": FEW_SHOT_EXAMPLE_DICT[email_type],
             "required_attributes": json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
-            "email_type": email_type,
+            "possible_attributes": json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
         }
     )
+
     LOGGER.info(f"Generation llm call output: {llm_response}")
     # parse generated email response
-    email_llm_answer = parse_response_string(parse_response(llm_response["text"], tag="response"))
+    email_llm_answer = parse_response_string(llm_response["text"])
     LOGGER.info(f"Generated email: {email_llm_answer}")
 
     # response

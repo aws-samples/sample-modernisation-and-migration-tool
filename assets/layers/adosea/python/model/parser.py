@@ -39,13 +39,21 @@ def parse_response_string(text: str) -> str:
         text = text.strip()
 
     try:
+        text = text.split("<negative_response>", 1)[1].rsplit("</negative_response>", 1)[0].strip()
+    except Exception:
+        text = text.strip()
+
+    try:
+        text = text.split("<positive_response>", 1)[1].rsplit("</positive_response>", 1)[0].strip()
+    except Exception:
+        text = text.strip()
+
+    try:
         text = text.split("</thinking>")[1]
     except Exception:
         text = text.strip()
 
-    # text = re.sub(r"\n\n+", ",", text)
-
-    return text  # ast.literal_eval(text)
+    return text
 
 
 def parse_email_type(text: str) -> str:
