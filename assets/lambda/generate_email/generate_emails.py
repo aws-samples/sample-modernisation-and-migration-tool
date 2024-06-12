@@ -18,7 +18,13 @@ from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
-from category_constants.category_attributes import INSTRUCTIONS, POSSIBLE_ATTRIBUTES_DICT, REQUIRED_ATTRIBUTES_DICT
+from category_constants.category_attributes import (
+    FEW_SHOT_EXAMPLE_DICT,
+    INSTRUCTIONS,
+    POSSIBLE_ATTRIBUTES_DICT,
+    REQUIRED_ATTRIBUTES_DICT,
+    RESPONSE_INSTRUCTIONS_DICT,
+)
 from category_constants.system_check import read_from_system
 from image_prompt import create_message_list
 from langchain.chains import LLMChain
@@ -301,10 +307,13 @@ def _lambda_handler(
     llm_response = llm_chain(
         {
             "customer_email": email,
-            "extracted_attributes": json.dumps(system_check_dict),
+            "email_type": email_type,
+            "extracted_attributes": json.dumps(system_check_dict, default = str),
             "instructions": INSTRUCTIONS,
             "required_attributes": json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
             "possible_attributes": json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
+            "response_instructions":RESPONSE_INSTRUCTIONS_DICT[email_type],
+            "few_shot_examples": FEW_SHOT_EXAMPLE_DICT[email_type],
         }
     )
 
