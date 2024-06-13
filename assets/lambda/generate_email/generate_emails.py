@@ -2,6 +2,7 @@
 #   LIBRARIES & LOGGER
 #########################
 
+import glob
 import json
 import logging
 import os
@@ -26,7 +27,7 @@ from category_constants.category_attributes import (
     RESPONSE_INSTRUCTIONS_DICT,
 )
 from category_constants.system_check import read_from_system
-from image_prompt import create_message_list
+from image_prompt import create_image_read_message_list, create_image_validation_message_list
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
@@ -115,8 +116,11 @@ def convert_types(d):
 
         d[k] = new_v
     # d = {camelize(k): v for k, v in d.items()}
-    print(d)
     return d
+
+
+def extract_floats(text):
+    return [float(x) for x in re.findall(r"(-?\d+\.?\d*)", text)]
 
 
 def surround_float_with_quotes(text):
@@ -244,11 +248,12 @@ def _lambda_handler(
     LOGGER.info(f"LLM answer for email_type: {email_type}")
 
     # create message list for email images
+    image_reading = ""
     if img:
-        message_list = create_message_list(
-            encoded_images=few_shot_images,
+        message_list = create_image_read_message_list(
+            example_images=few_shot_images,
             file_names=few_shot_filenames,
-            example_image=img[0],
+            query_images=img,
         )
         LOGGER.info(f"Image final:{img}")
         response = BEDROCK_CLIENT.invoke_model(
@@ -267,7 +272,37 @@ def _lambda_handler(
             image_reading = surround_float_with_quotes(image_reading)
         LOGGER.info(f"LLM answer for image reading: {image_reading}")
 
-    image_reading = image_reading if img else ""
+        floats = extract_floats(image_reading)
+        validation_answers = []
+        for image, reading in zip(img, floats):
+            message_list = create_image_validation_message_list(query_image=image, image_reading=int(reading))
+            response = BEDROCK_CLIENT.invoke_model(
+                modelId=model_id,
+                body=json.dumps(
+                    {
+                        "anthropic_version": "bedrock-2023-05-31",
+                        "max_tokens": body["model_params"]["output_length"],
+                        "messages": message_list,
+                    }
+                ),
+            )
+            result = json.loads(response.get("body").read())
+            image_valid = parse_response(result.get("content", [])[0]["text"], tag="answer")
+            LOGGER.info(f"LLM answer for image validation: {image_valid}")
+            validation_answers.append(image_valid)
+
+        if len(validation_answers) > 1:
+            lines = image_reading.splitlines()
+            image_reading = ""
+            i = 0
+            for line in lines:
+                if line.strip() and i < len(floats) and i < len(validation_answers):
+                    if str(floats[i]) in line and validation_answers[i] == "YES":
+                        image_reading += line + "\n"
+                    i += 1
+        else:
+            if validation_answers[0] == "NO":
+                image_reading = ""
 
     # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
@@ -308,11 +343,11 @@ def _lambda_handler(
         {
             "customer_email": email,
             "email_type": email_type,
-            "extracted_attributes": json.dumps(system_check_dict, default = str),
+            "extracted_attributes": json.dumps(system_check_dict, default=str),
             "instructions": INSTRUCTIONS,
             "required_attributes": json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
             "possible_attributes": json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
-            "response_instructions":RESPONSE_INSTRUCTIONS_DICT[email_type],
+            "response_instructions": RESPONSE_INSTRUCTIONS_DICT[email_type],
             "few_shot_examples": FEW_SHOT_EXAMPLE_DICT[email_type],
         }
     )
@@ -331,6 +366,10 @@ def _lambda_handler(
         }
     )
     message_service.post(payload=serialized_response_body)
+
+    files = glob.glob(img_file_path + "*")
+    for f in files:
+        os.remove(f)
 
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)

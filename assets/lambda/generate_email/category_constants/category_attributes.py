@@ -66,73 +66,63 @@ REQUIRED_ATTRIBUTES_DICT = {
 }
 
 RESPONSE_INSTRUCTIONS_DICT = {
-    "Meter Reading":"""
-                     1. If all the required attributes have are present in the extracted attributes or the customer email:
-                    Respond with a positive email that their meter read details have been noted in our database.
+    "Meter Reading": """1. If all the required attributes have are present in the extracted attributes or the customer email: 
+Respond with a positive email that their meter read details have been noted in our database.
 
-                    2. If some of the required attributes are missing in the extracted attributes or the customer email:
-                    Respond with a negative email confirming their meter reading has not been updated in our database and ask them to confirm the missing attributes. Also add to the end of the email;
-                    Just to let you know, it's really easy to use our other channels to submit your meter readings. You can submit your meter readings via:
-                    Your Online Account
-                    British Gas Energy App
-                    Meter Read Telephone Line: 0330 054 5340
-                If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us
-                     """,
-    "Switch Home":"""1. If the Moving Out Date or Moving In Date in the extracted attributes is after the date the email date or the Moving Out Date is in the future:
-                    Ask the customer to initiate the home move process after they have moved into their new address. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
+2. If some of the required attributes are missing in the extracted attributes or the customer email:
+Respond with a negative email confirming their meter reading has not been updated in our database and ask them to confirm the missing attributes. Also add to the end of the email;
+Just to let you know, it's really easy to use our other channels to submit your meter readings. You can submit your meter readings via:
+Your Online Account
+British Gas Energy App
+Meter Read Telephone Line: 0330 054 5340
+If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us""",
+    "Switch Home": """1. If the Moving Out Date or Moving In Date in the extracted attributes is after the date the email date or the Moving Out Date is in the future:
+Ask the customer to initiate the home move process after they have moved into their new address. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
 
-                    2. If all the required attributes have a non null value in the extracted attributes:
-                    Respond with a positive confirmation that their home move details have been noted in the database.
+2. If all the required attributes have a non null value in the extracted attributes:
+Respond with a positive confirmation that their home move details have been noted in the database.
 
-                    3. If the Moving In Meter Reading attribute is null  or the Moving out Meter Reading attribute is null from the extracted attributes:
-                    Respond asking the customer to confirm consent to set up their account with estimated meter readings. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
+3. If the Moving In Meter Reading attribute is null  or the Moving out Meter Reading attribute is null from the extracted attributes:
+Respond asking the customer to confirm consent to set up their account with estimated meter readings. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
 
-                    4. If any of the other required attributes (Moving Out Date, Moving In Date, Moving Out Address, Moving In Address) are null in the extracted attributes:
-                    Respond with a negative confirmation that their home move details could not be updated in the database. Ask them to provide the missing required attributes. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
-                    """,
+4. If any of the other required attributes (Moving Out Date, Moving In Date, Moving Out Address, Moving In Address) are null in the extracted attributes:
+Respond with a negative confirmation that their home move details could not be updated in the database. Ask them to provide the missing required attributes. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/""",
     "Moving In": """1. If the Moving Date is after the Email Date or the Moving Date is in the future, ask the customer to initiate the home move after they have moved in.
 
-            2. If all the required attributes (Moving Date, Meter Reading, Address) are present, respond with a positive email confirming their home move has been noted and encourage them to set up a direct debit at www.britishgas.co.uk/set_up_dd.
+2. If all the required attributes (Moving Date, Meter Reading, Address) are present, respond with a positive email confirming their home move has been noted and encourage them to set up a direct debit at www.britishgas.co.uk/set_up_dd.
 
-            3. If the Meter Reading attribute is not present, respond asking the customer to confirm consent to set up with estimated reads.
+3. If the Meter Reading attribute is not present, respond asking the customer to confirm consent to set up with estimated reads.
 
-            4. If the Meter Reading attribute is not present and they do not consent to estimated reads, ask them to reply when they have their first meter reads.
+4. If the Meter Reading attribute is not present and they do not consent to estimated reads, ask them to reply when they have their first meter reads.
 
-            5. If any of the required attributes are missing, respond with a negative email stating their home move has not been updated and ask them to provide the missing information.
-                """,
+5. If any of the required attributes are missing, respond with a negative email stating their home move has not been updated and ask them to provide the missing information.""",
     "Moving Out": """1. If the Moving Date in the extracted attributes is after the date the email date or the Moving Date is in the future:
-                Ask the customer to initiate the home move process after they have moved into their new address
+Ask the customer to initiate the home move process after they have moved into their new address
 
-                2. If all the required attributes (Moving Date, Meter Reading, Address) are present in the extracted attributes:
-                Respond with a positive email confirming their home move has been noted in our database and their account closed. Let them know their final bill will be issued within 6 weeks, and any credit in the account will be transferred to you within 5 working days after the final bill is issued
+2. If all the required attributes (Moving Date, Meter Reading, Address) are present in the extracted attributes:
+Respond with a positive email confirming their home move has been noted in our database and their account closed. Let them know their final bill will be issued within 6 weeks, and any credit in the account will be transferred to you within 5 working days after the final bill is issued
 
-                3. If the Meter Reading attribute is missing from the extracted attributes:
-                Respond asking the customer to confirm consent to close their account with estimated meter readings.
+3. If the Meter Reading attribute is missing from the extracted attributes:
+Respond asking the customer to confirm consent to close their account with estimated meter readings.
 
-                4. If any of the other required attributes (Moving Date, Address) are missing from the extracted attributes:
-                Respond with a negative confirmation that their home move details could not be updated in the database
-                """,
-    "Bill Requests":"""
-                    """,
-    "Make Payment":"""
-                    """,
-    "Complaints":""" Reply to the customer saying that you are unable to help but if they need to chat to us about a complaint, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us
- """,
-    "Other":"""
-                    """,
+4. If any of the other required attributes (Moving Date, Address) are missing from the extracted attributes:
+Respond with a negative confirmation that their home move details could not be updated in the database""",
+    "Bill Requests": "",
+    "Make Payment": "",
+    "Complaints": "Reply to the customer saying that you are unable to help but if they need to chat to us about a complaint, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us",
+    "Other": "",
 }
 
 FEW_SHOT_EXAMPLE_DICT = {
-    "Meter Reading":"""
-                     Human:
-                    <example>
-                     <customer_email>
-                     Hi I would like to update my meter reading for electricity 2099 for 3rd August 2022. Account No.AXXXXXX
+    "Meter Reading": """Human:
+<example>
+<customer_email>
+Hi I would like to update my meter reading for electricity 2099 for 3rd August 2022. Account No.AXXXXXX
 
-                     Mr Edward Cullen
-                     </customer_email>
-                     Output:
-                    Dear Mr Edward Cullen,
+Mr Edward Cullen
+</customer_email>
+Output:
+Dear Mr Edward Cullen,
 
 Thank you for providing your meter reading of 2099 on 3rd August 2022 for Account No. AXXXXXX. I can confirm that we have successfully updated your meter reading in our database.
 
@@ -143,16 +133,16 @@ Please let us know if you have any other queries or concerns.
 Best regards,
 [Your Name]
 British Gas Customer Service
-                     </example>
+</example>
 
-                     <example>
-                     <customer_email>
-                     Hi I would like to update my meter reading for electricity 2099. Account No.AXXXXXX
+<example>
+<customer_email>
+Hi I would like to update my meter reading for electricity 2099. Account No.AXXXXXX
 
-                     Mr Edward Cullen
-                     </customer_email>
-                     Output:
-                    Dear Mr Edward Cullen,
+Mr Edward Cullen
+</customer_email>
+Output:
+Dear Mr Edward Cullen,
 
 Thank you for providing your meter reading of 2099 for Account No. AXXXXXX. Can you please confirm the date this reading was taken, so that we can update your meter reading in our database.
 
@@ -167,10 +157,10 @@ Please let us know if you have any other queries or concerns.
 Best regards,
 [Your Name]
 British Gas Customer Service
-                     </example>""",
-    "Switch Home":"""
-     Human:
-    <example>
+</example>""",
+    "Switch Home": """
+Human:
+<example>
 <customer_email>
 Email:
 
@@ -222,8 +212,8 @@ Sincerely,
 British Gas Customer Service
 </example>""",
     "Moving In": """
-    <example>
-    <customer_email>
+<example>
+<customer_email>
 Email:
 
 Email Date: 22/03/2024
@@ -276,12 +266,11 @@ Sincerely,
 [Your name]
 British Gas Customer Service
 </example>""",
-    "Bill Requests":[],
-    "Make Payment":[],
-    "Complaints":"""""",
-    "Other":"""""",
+    "Bill Requests": [],
+    "Make Payment": [],
+    "Complaints": "",
+    "Other": "",
 }
-
 
 
 INSTRUCTIONS = """Understand my needs - Express interest by using probing questions and asking the customer to elaborate where necessary. Speak in the customer's language and avoid internal jargon.

@@ -159,5 +159,3 @@ Here is the response email:
             "required_attributes",
         ],
     )
-
-
