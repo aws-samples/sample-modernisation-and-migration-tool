@@ -442,6 +442,30 @@ class AdoseaAPIConstructs(Construct):
         )
         self.lambda_rag_role.attach_inline_policy(bedrock_access_policy)
 
+        ## ********* Textract *********
+        textract_access_docpolicy = iam.PolicyDocument(
+            statements=[
+                iam.PolicyStatement(
+                    actions=[
+                        "textract:StartDocumentTextDetection",
+                        "textract:StartDocumentAnalysis",
+                        "textract:GetDocumentTextDetection",
+                        "textract:GetDocumentAnalysis",
+                        "textract:DetectDocumentText",
+                        "textract:AnalyzeDocument",
+                    ],
+                    resources=["*"],
+                )
+            ]
+        )
+        textract_access_policy = iam.Policy(
+            self,
+            f"{self.stack_name}-textract-access-policy",
+            policy_name=f"{self.stack_name}-textract-access-policy",
+            document=textract_access_docpolicy,
+        )
+        self.lambda_rag_role.attach_inline_policy(textract_access_policy)
+
         if self.s3_kms_key:
             kms_policy = iam.Policy(
                 self,

@@ -2,11 +2,11 @@
 #   LIBRARIES & LOGGER
 #########################
 
-import glob
 import json
 import logging
 import os
 import re
+import shutil
 import sys
 import time
 from datetime import datetime
@@ -27,7 +27,7 @@ from category_constants.category_attributes import (
     RESPONSE_INSTRUCTIONS_DICT,
 )
 from category_constants.system_check import read_from_system
-from image_prompt import meter_disp_segment
+from image_prompt import get_image_bytes, meter_disp_segment
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
@@ -85,6 +85,7 @@ dynamodb = boto3.resource("dynamodb")
 MODEL_PARAMS_TABLE = dynamodb.Table(os.environ["MODEL_PARAMS_TABLE_NAME"])
 BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
 
+TEXTRACT_CLIENT = boto3.client("textract", region_name=BEDROCK_REGION)
 
 #########################
 #        HANDLER
@@ -121,6 +122,10 @@ def convert_types(d):
 
 def extract_floats(text):
     return [float(x) for x in re.findall(r"(-?\d+\.?\d*)", text)]
+
+
+def has_numbers(text):
+    return any(char.isdigit() for char in text)
 
 
 def surround_float_with_quotes(text):
@@ -248,6 +253,7 @@ def _lambda_handler(
     LOGGER.info(f"LLM answer for email_type: {email_type}")
 
     # create cropped images from email images for textract
+    image_reading = ""
     if img:
         cropped_image_file_path = "/tmp/img/cropped_images/"
         if not os.path.exists(cropped_image_file_path):
@@ -255,8 +261,18 @@ def _lambda_handler(
         meter_disp_segment(img, cropped_image_file_path)
 
         LOGGER.info(f"files in cropped directory: {os.listdir(cropped_image_file_path)}")
+        for file in os.listdir(cropped_image_file_path):
+            print(file)
+            image_bytes = get_image_bytes(os.path.join(cropped_image_file_path + file))
+            # Call Amazon Textract
+            response = TEXTRACT_CLIENT.detect_document_text(Document={"Bytes": image_bytes})
 
-    """image_reading = ""
+            # Print detected text
+            for item in response["Blocks"]:
+                if item["BlockType"] == "LINE" and has_numbers(item["Text"]):
+                    print(item["Text"])
+
+    """
     if img:
         message_list = create_image_read_message_list(
             example_images=few_shot_images,
@@ -376,14 +392,16 @@ def _lambda_handler(
     )
     message_service.post(payload=serialized_response_body)
 
-    files = glob.glob(img_file_path + "*")
-    for f in files:
-        os.remove(f)
-
-    if img:
-        cropped_files = glob.glob(cropped_image_file_path + "*")
-        for f in cropped_files:
-            os.remove(f)
+    folder = img_file_path
+    for filename in os.listdir(folder):
+        file_path = os.path.join(folder, filename)
+        try:
+            if os.path.isfile(file_path) or os.path.islink(file_path):
+                os.unlink(file_path)
+            elif os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+        except Exception as e:
+            print("Failed to delete %s. Reason: %s" % (file_path, e))
 
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)
