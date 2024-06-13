@@ -236,16 +236,17 @@ def create_image_validation_message_list(
 
     return [{"role": "user", "content": query_content}]
 
-def meter_disp_segment(img,cropped_file_path):
+
+def meter_disp_segment(img, cropped_file_path):
     img_num = 0
     for img_path in img:
         imgArr_o = cv2.imread(img_path)
         imgArr = cv2.cvtColor(imgArr_o, cv2.COLOR_BGR2HSV)
         roi_lower = np.array([40, 25, 0])
-        roi_upper = np.array( [80, 255, 255])
+        roi_upper = np.array([80, 255, 255])
         mask = cv2.inRange(imgArr, roi_lower, roi_upper)
         # Bitwise-AND mask and original image
-        imgArr = cv2.bitwise_and(imgArr_o,imgArr_o, mask= mask)
+        imgArr = cv2.bitwise_and(imgArr_o, imgArr_o, mask=mask)
 
         # Find contours
         contours, hierarchy = cv2.findContours(mask, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
@@ -257,14 +258,14 @@ def meter_disp_segment(img,cropped_file_path):
             (x, y, w, h) = cv2.boundingRect(cnt)
             wbuffer = 0.75 * w
             hbuffer = 0.1 * h
-            imgArr_o[y:y + h + int(hbuffer), x:x + w + int(wbuffer)]
+            imgArr_o[y : y + h + int(hbuffer), x : x + w + int(wbuffer)]
 
             if h * w > imgArr_o.shape[0] * imgArr_o.shape[1] * 0.01:
-                #cv2.rectangle(imgArr_o, (x, y), (x + w + int(wbuffer), y + h + int(hbuffer)), (255, 0, 255), 10)
-                roi = imgArr_o[y:y+h + int(hbuffer), x:x + w + int(wbuffer)]
+                # cv2.rectangle(imgArr_o, (x, y), (x + w + int(wbuffer), y + h + int(hbuffer)), (255, 0, 255), 10)
+                roi = imgArr_o[y : y + h + int(hbuffer), x : x + w + int(wbuffer)]
                 im = Image.fromarray(roi)
                 im.save(f"{cropped_file_path}/cropped_file_image{img_num}__{large_areas}.jpeg")
-                large_areas+=1
+                large_areas += 1
 
         if large_areas == 0:
             im = Image.fromarray(imgArr_o)

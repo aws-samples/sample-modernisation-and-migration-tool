@@ -252,7 +252,7 @@ def _lambda_handler(
         cropped_image_file_path = "/tmp/img/cropped_images/"
         if not os.path.exists(cropped_image_file_path):
             os.makedirs(cropped_image_file_path)
-        meter_disp_segment(img,cropped_image_file_path)
+        meter_disp_segment(img, cropped_image_file_path)
 
         LOGGER.info(f"files in cropped directory: {os.listdir(cropped_image_file_path)}")
 
