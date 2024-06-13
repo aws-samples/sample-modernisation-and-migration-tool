@@ -27,7 +27,7 @@ from category_constants.category_attributes import (
     RESPONSE_INSTRUCTIONS_DICT,
 )
 from category_constants.system_check import read_from_system
-from image_prompt import create_image_read_message_list, create_image_validation_message_list
+from image_prompt import meter_disp_segment
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
@@ -247,8 +247,16 @@ def _lambda_handler(
     email_type = parse_email_type(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"LLM answer for email_type: {email_type}")
 
-    # create message list for email images
-    image_reading = ""
+    # create cropped images from email images for textract
+    if img:
+        cropped_image_file_path = "/tmp/img/cropped_images/"
+        if not os.path.exists(cropped_image_file_path):
+            os.makedirs(cropped_image_file_path)
+        meter_disp_segment(img,cropped_image_file_path)
+
+        LOGGER.info(f"files in cropped directory: {os.listdir(cropped_image_file_path)}")
+
+    """image_reading = ""
     if img:
         message_list = create_image_read_message_list(
             example_images=few_shot_images,
@@ -303,6 +311,7 @@ def _lambda_handler(
         else:
             if validation_answers[0] == "NO":
                 image_reading = ""
+                """
 
     # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
@@ -319,7 +328,7 @@ def _lambda_handler(
     llm_response_att = llm_chain(
         {
             "email": email,
-            "image_readings": image_reading,
+            "image_readings": "",
             "attributes": "\n".join(attributes),
         }
     )
@@ -370,6 +379,10 @@ def _lambda_handler(
     files = glob.glob(img_file_path + "*")
     for f in files:
         os.remove(f)
+
+    if img:
+        cropped_files = glob.glob(cropped_image_file_path + "*")
+        os.rmdir(cropped_files)
 
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)
