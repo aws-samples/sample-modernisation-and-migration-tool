@@ -382,7 +382,8 @@ def _lambda_handler(
 
     if img:
         cropped_files = glob.glob(cropped_image_file_path + "*")
-        os.rmdir(cropped_files)
+        for f in cropped_files:
+            os.remove(f)
 
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)
