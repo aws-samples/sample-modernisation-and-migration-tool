@@ -17,6 +17,11 @@ def get_base64_encoded_image(image_path):
         return base_64_encoded_data.decode("utf-8")
 
 
+def get_image_bytes(image_path):
+    with open(image_path, "rb") as image_file:
+        return bytearray(image_file.read())
+
+
 def create_query_message_content(query_images, final_message):
     media_types = []
     for query_image in query_images:
