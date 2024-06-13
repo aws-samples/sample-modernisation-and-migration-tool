@@ -124,7 +124,7 @@ Mr Edward Cullen
 Output:
 Dear Mr Edward Cullen,
 
-Thank you for providing your meter reading of 2099 on 3rd August 2022 for Account No. AXXXXXX. I can confirm that we have successfully updated your meter reading in our database.
+Thank you for providing your meter reading of **2099** on **3rd August 2022** for Account No. **AXXXXXX**. I can confirm that we have successfully updated your meter reading in our database.
 
 We appreciate you taking the time to submit your actual meter reading, which helps ensure accurate billing. Your next bill will reflect this updated meter reading.
 
@@ -144,7 +144,7 @@ Mr Edward Cullen
 Output:
 Dear Mr Edward Cullen,
 
-Thank you for providing your meter reading of 2099 for Account No. AXXXXXX. Can you please confirm the date this reading was taken, so that we can update your meter reading in our database.
+Thank you for providing your meter reading of **2099** for Account No. **AXXXXXX**. Can you please confirm the date this reading was taken, so that we can update your meter reading in our database.
 
 Just to let you know, it's really easy to use our other channels to submit your meter readings. You can submit your meter readings via:
                     Your Online Account
@@ -175,7 +175,7 @@ Thanks
 Zainab
 </customer_email>
 Output:
-Thank you for contacting British Gas regarding your upcoming home move on 29/03/2024. I understand you have provided your final meter readings of 2221 for gas and 12354 for electricity at your current address of 21 Nevermore Road, SW3 4ST.
+Thank you for contacting British Gas regarding your upcoming home move on **29/03/2024**. I understand you have provided your final meter readings of **2221** for gas and **12354** for electricity at your current address of **21 Nevermore Road, SW3 4ST**.
 
 Although you have provided all the required details, as your move has not happened yet, we will not be able to process your home move now and encourage you to contact us again after vacating the property.
 
@@ -183,7 +183,9 @@ We appreciate you being a valued British Gas customer. Please feel free to reach
 
 Thank you again for choosing British Gas. We wish you all the best in your new home!
 
-Sincerely, [Your name] British Gas Customer Service
+Sincerely,
+[Your name]
+British Gas Customer Service
 </example>
 
 <example>
@@ -199,7 +201,7 @@ Thanks
 Zainab
 </customer_email>
 Output:
-Thank you for contacting British Gas regarding your recent home move on 29/03/2024. I understand you have provided your final meter readings of 2221 for gas and 12354 for electricity at your current address of 21 Nevermore Road, SW3 4ST.
+Thank you for contacting British Gas regarding your recent home move on **29/03/2024**. I understand you have provided your final meter readings of **2221** for gas and **12354** for electricity at your current address of **21 Nevermore Road, SW3 4ST**.
 
 Unfortunately you have not provided your new address or the initial meter reads at your new location, so I cannot complete your address switch. It is actually quicker to go through the move-in journey on your online account at https://www.britishgas.co.uk/identity/
 
@@ -227,7 +229,7 @@ Thanks
 Zainab
 </customer_email>
 Output:
-Thank you for contacting British Gas regarding your upcoming home move on 29/03/2024. I understand you have provided your final meter readings of 2221 for gas and 12354 for electricity at your current address of 21 Nevermore Road, SW3 4ST.
+Thank you for contacting British Gas regarding your upcoming home move on **29/03/2024**. I understand you have provided your final meter readings of **2221** for gas and **12354** for electricity at your current address of **21 Nevermore Road, SW3 4ST**.
 
 Although you have provided all the required details, as your move has not happened yet, we will not be able to process your home move now and encourage you to contact us again after vacating the property.
 
@@ -254,7 +256,7 @@ Thanks
 Zainab
 </customer_email>
 Output:
-Thank you for contacting British Gas regarding your upcoming home move on 29/03/2024. I understand you have provided your final meter readings of 2221 for gas and 12354 for electricity at your current address of 21 Nevermore Road, SW3 4ST.
+Thank you for contacting British Gas regarding your upcoming home move on **29/03/2024**. I understand you have provided your final meter readings of **2221** for gas and **12354** for electricity at your current address of **21 Nevermore Road, SW3 4ST**.
 
 Although you have provided all the required details, as your move has not happened yet, we will not be able to process your home move now and encourage you to contact us again after vacating the property.
 
@@ -282,5 +284,7 @@ Set me up - Provide clear instructions and summarize what you've done for the cu
 Look after me - Thank the customer continually and explain that you're here to help. Reassure unhappy customers of better service in the future.
 
 Make me feel welcome - Use a warm and welcoming tone. Reinforce a positive experience at the end of the interaction.
+
+Highlight the required attributes - Place all the required attributes in the email response in between ** to highlight them e.g **atrribute_1**
 
 The key points emphasized are using clear language, solving the customer's issue, providing excellent follow-up, expressing empathy, and ending on a positive note to retain customers."""
