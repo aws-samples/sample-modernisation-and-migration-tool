@@ -27,7 +27,10 @@ from category_constants.category_attributes import (
     RESPONSE_INSTRUCTIONS_DICT,
 )
 from category_constants.system_check import read_from_system
-from image_prompt import get_image_bytes, meter_disp_segment
+from image_prompt import (
+    create_image_number_classification_message_list,
+    get_image_bytes,
+)
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
@@ -255,15 +258,17 @@ def _lambda_handler(
     # create cropped images from email images for textract
     image_reading = ""
     if img:
-        cropped_image_file_path = "/tmp/img/cropped_images/"
-        if not os.path.exists(cropped_image_file_path):
-            os.makedirs(cropped_image_file_path)
-        meter_disp_segment(img, cropped_image_file_path)
+        img_numbers = []
+        # cropped_image_file_path = "/tmp/img/cropped_images/"
+        # if not os.path.exists(cropped_image_file_path):
+        #     os.makedirs(cropped_image_file_path)
+        # meter_disp_segment(img, cropped_image_file_path)
 
-        LOGGER.info(f"files in cropped directory: {os.listdir(cropped_image_file_path)}")
-        for file in os.listdir(cropped_image_file_path):
+        # LOGGER.info(f"files in cropped directory: {os.listdir(cropped_image_file_path)}")
+        # for file in os.listdir(cropped_image_file_path):
+        for file in os.listdir(img_file_path):
             print(file)
-            image_bytes = get_image_bytes(os.path.join(cropped_image_file_path + file))
+            image_bytes = get_image_bytes(os.path.join(img_file_path + file))
             # Call Amazon Textract
             response = TEXTRACT_CLIENT.detect_document_text(Document={"Bytes": image_bytes})
 
@@ -271,6 +276,66 @@ def _lambda_handler(
             for item in response["Blocks"]:
                 if item["BlockType"] == "LINE" and has_numbers(item["Text"]):
                     print(item["Text"])
+                    img_numbers.append(item["Text"])
+
+        message_list = create_image_number_classification_message_list(
+            example_images=few_shot_images, file_names=few_shot_filenames, query_images=img, image_numbers=img_numbers
+        )
+        response = BEDROCK_CLIENT.invoke_model(
+            modelId=model_id,
+            body=json.dumps(
+                {
+                    "anthropic_version": "bedrock-2023-05-31",
+                    "max_tokens": body["model_params"]["output_length"],
+                    "messages": message_list,
+                }
+            ),
+        )
+        result = json.loads(response.get("body").read())
+        image_reading = result.get("content", [])[0]["text"]
+        image_reading = parse_response(result.get("content", [])[0]["text"], tag="value")
+        # if '"' not in image_reading:
+        #     image_reading = surround_float_with_quotes(image_reading)
+        LOGGER.info(f"LLM answer for image reading: {image_reading}")
+
+        # corrected_answers = []
+        # for image in img:
+        #     message_list = create_image_decimals_message_list(
+        #         example_images=few_shot_images,
+        #         file_names=few_shot_filenames,
+        #         query_image=image,
+        #         image_reading=image_reading,
+        #     )
+        #     response = BEDROCK_CLIENT.invoke_model(
+        #         modelId=model_id,
+        #         body=json.dumps(
+        #             {
+        #                 "anthropic_version": "bedrock-2023-05-31",
+        #                 "max_tokens": body["model_params"]["output_length"],
+        #                 "messages": message_list,
+        #             }
+        #         ),
+        #     )
+        #     result = json.loads(response.get("body").read())
+        #     print(result)
+        #     image_value = parse_response(result.get("content", [])[0]["text"], tag="value")
+        #     LOGGER.info(f"LLM answer for image decimal point correction: {image_value}")
+        #     corrected_answers.append(image_value)
+
+        # print(corrected_answers)
+        # if len(corrected_answers) > 1:
+        #     lines = image_reading.splitlines()
+        #     image_reading = ""
+        #     i = 0
+        #     for line in lines:
+        #         if line.strip() and i < len(floats) and i < len(validation_answers):
+        #             if str(floats[i]) in line and validation_answers[i] == "YES":
+        #                 image_reading += line + "\n"
+        #             i += 1
+        # else:
+        #     if validation_answers[0] == "NO":
+        #         image_reading = ""
+        #         """
 
     """
     if img:
@@ -344,7 +409,7 @@ def _lambda_handler(
     llm_response_att = llm_chain(
         {
             "email": email,
-            "image_readings": "",
+            "image_readings": f"The meter reading is {image_reading}",
             "attributes": "\n".join(attributes),
         }
     )

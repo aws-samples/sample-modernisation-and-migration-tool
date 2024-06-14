@@ -61,3 +61,4 @@ assets/layers/adosea/python/tokenizers/punkt/PY3/turkish.pickle
 assets/layers/adosea/python/tokenizers/punkt/.DS_Store
 assets/layers/adosea/python/tokenizers/punkt.zip
 notebooks/cached_data
+notebooks/*
