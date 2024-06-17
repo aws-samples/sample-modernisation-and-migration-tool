@@ -236,7 +236,7 @@ def create_meter_type_classification_message_list(
     query_image,
     file_names,
 ):
-    query_message = 'What is the meter type in the image? Return your answer within <meter_type>meter type</meter_type>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.'
+    query_message = 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.'
     query_content = create_query_message_content(query_image, query_message)
 
     return [
@@ -253,7 +253,7 @@ def create_meter_type_classification_message_list(
                 },
                 {
                     "type": "text",
-                    "text": 'What is the meter type in the image? Return your answer within <meter_type>meter type</meter_type>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
                 },
             ],
         },
@@ -262,7 +262,7 @@ def create_meter_type_classification_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"<meter_type>{meter_types[file_names[0]]}</meter_type>",
+                    "text": f"<meter_type>{meter_types[file_names[0]]}</meter_type><measures>Gas</measures>",
                 }
             ],
         },
@@ -279,7 +279,7 @@ def create_meter_type_classification_message_list(
                 },
                 {
                     "type": "text",
-                    "text": 'What is the meter type in the image? Return your answer within <meter_type>meter type</meter_type>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
                 },
             ],
         },
@@ -288,7 +288,7 @@ def create_meter_type_classification_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"<meter_type>{meter_types[file_names[1]]}</meter_type>",
+                    "text": f"<meter_type>{meter_types[file_names[1]]}</meter_type><measures>Gas</measures>",
                 }
             ],
         },
@@ -305,7 +305,7 @@ def create_meter_type_classification_message_list(
                 },
                 {
                     "type": "text",
-                    "text": 'What is the meter type in the image? Return your answer within <meter_type>meter type</meter_type>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
                 },
             ],
         },
@@ -314,7 +314,7 @@ def create_meter_type_classification_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"<meter_type>{meter_types[file_names[2]]}</meter_type>",
+                    "text": f"<meter_type>{meter_types[file_names[2]]}</meter_type><measures>Gas</measures>",
                 }
             ],
         },
@@ -331,7 +331,7 @@ def create_meter_type_classification_message_list(
                 },
                 {
                     "type": "text",
-                    "text": 'What is the meter type in the image? Return your answer within <meter_type>meter type</meter_type>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
                 },
             ],
         },
@@ -340,7 +340,7 @@ def create_meter_type_classification_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"<meter_type>{meter_types[file_names[3]]}</meter_type>",
+                    "text": f"<meter_type>{meter_types[file_names[3]]}</meter_type><measures>Gas</measures>",
                 }
             ],
         },
@@ -357,7 +357,7 @@ def create_meter_type_classification_message_list(
                 },
                 {
                     "type": "text",
-                    "text": 'What is the meter type in the image? Return your answer within <meter_type>meter type</meter_type>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
                 },
             ],
         },
@@ -366,7 +366,7 @@ def create_meter_type_classification_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"<meter_type>{meter_types[file_names[4]]}</meter_type>",
+                    "text": f"<meter_type>{meter_types[file_names[4]]}</meter_type><measures>Electricity</measures>",
                 }
             ],
         },
