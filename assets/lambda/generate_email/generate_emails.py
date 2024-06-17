@@ -28,7 +28,9 @@ from category_constants.category_attributes import (
 )
 from category_constants.system_check import read_from_system
 from image_prompt import (
+    create_image_number_classification_message_list,
     create_image_read_message_list,
+    create_meter_type_classification_message_list,
     get_image_bytes,
 )
 from langchain.chains import LLMChain
@@ -135,7 +137,77 @@ def surround_float_with_quotes(text):
     return re.sub(r"(-?\d+\.?\d*)", r'"\1"', text)
 
 
-# ruff: noqa: C901
+def handle_digital_meter(
+    image,
+    few_shot_images,
+    few_shot_filenames,
+    model_id,
+    body,
+):
+    # send to Textract
+    img_numbers = []
+    image_bytes = get_image_bytes(image)
+    # Call Amazon Textract
+    response = TEXTRACT_CLIENT.detect_document_text(Document={"Bytes": image_bytes})
+
+    # Print detected text
+    for item in response["Blocks"]:
+        print(item)
+        if item["BlockType"] == "LINE" and has_numbers(item["Text"]):
+            print(item["Text"])
+            img_numbers.append(item["Text"])
+    print(img_numbers)
+    message_list = create_image_number_classification_message_list(
+        example_images=few_shot_images,
+        file_names=few_shot_filenames,
+        query_image=image,
+        image_numbers=img_numbers,
+    )
+    response = BEDROCK_CLIENT.invoke_model(
+        modelId=model_id,
+        body=json.dumps(
+            {
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": body["model_params"]["output_length"],
+                "messages": message_list,
+            }
+        ),
+    )
+    result = json.loads(response.get("body").read())
+    reading = parse_response(result.get("content", [])[0]["text"], tag="value")
+    LOGGER.info(f"LLM answer for image reading in digital meter: {reading}")
+    return reading
+
+
+def handle_analog_meter(
+    image,
+    few_shot_images,
+    few_shot_filenames,
+    model_id,
+    body,
+):
+    # read the meter value with LLM
+    message_list = create_image_read_message_list(
+        example_images=few_shot_images,
+        file_names=few_shot_filenames,
+        query_image=image,
+    )
+    response = BEDROCK_CLIENT.invoke_model(
+        modelId=model_id,
+        body=json.dumps(
+            {
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": body["model_params"]["output_length"],
+                "messages": message_list,
+            }
+        ),
+    )
+    result = json.loads(response.get("body").read())
+    reading = parse_response(result.get("content", [])[0]["text"], tag="reading")
+    LOGGER.info(f"LLM answer for image reading in analog meter: {reading}")
+    return reading
+
+
 def _lambda_handler(
     event: APIGatewayProxyEventV2WS,
     context: LambdaContext,
@@ -172,18 +244,6 @@ def _lambda_handler(
 
     customer_email = body["customer_email"]
     email = body["email"]
-
-    # few shot images
-    few_shot_filenames = []
-    few_shot_images = []
-    bucket = S3.Bucket(S3_BUCKET)
-    for obj in bucket.objects.filter(Prefix="example_pictures/"):
-        if not obj.key.endswith("/"):
-            local_fs_file_path = f"/tmp/{obj.key.split('/', 1)[-1]}"
-            S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
-            LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
-            few_shot_images.append(local_fs_file_path)
-            few_shot_filenames.append(obj.key.split("/", 1)[-1])
 
     # get images in email
     file_name = f"Example Emails/{customer_email}.docx"
@@ -258,99 +318,62 @@ def _lambda_handler(
     # create cropped images from email images for textract
     image_reading = ""
     if img:
-        img_numbers = []
-        for file in os.listdir(img_file_path):
-            print(file)
-            image_bytes = get_image_bytes(os.path.join(img_file_path + file))
-            # Call Amazon Textract
-            response = TEXTRACT_CLIENT.detect_document_text(Document={"Bytes": image_bytes})
+        # download few shot images
+        few_shot_filenames = []
+        few_shot_images = []
+        bucket = S3.Bucket(S3_BUCKET)
+        for obj in bucket.objects.filter(Prefix="example_pictures/"):
+            if not obj.key.endswith("/"):
+                local_fs_file_path = f"/tmp/{obj.key.split('/', 1)[-1]}"
+                S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
+                LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
+                few_shot_images.append(local_fs_file_path)
+                few_shot_filenames.append(obj.key.split("/", 1)[-1])
 
-            # Print detected text
-            for item in response["Blocks"]:
-                if item["BlockType"] == "LINE" and has_numbers(item["Text"]):
-                    print(item["Text"])
-                    img_numbers.append(item["Text"])
+        for image in img:
+            message_list = create_meter_type_classification_message_list(
+                example_images=few_shot_images, file_names=few_shot_filenames, query_image=image
+            )
+            response = BEDROCK_CLIENT.invoke_model(
+                modelId=model_id,
+                body=json.dumps(
+                    {
+                        "anthropic_version": "bedrock-2023-05-31",
+                        "max_tokens": body["model_params"]["output_length"],
+                        "messages": message_list,
+                    }
+                ),
+            )
+            result = json.loads(response.get("body").read())
+            meter_type = parse_response(result.get("content", [])[0]["text"], tag="meter_type")
+            LOGGER.info(f"Meter type is: {meter_type}")
+            if meter_type == "DIGITAL":
+                reading = handle_digital_meter(
+                    image,
+                    few_shot_images,
+                    few_shot_filenames,
+                    model_id,
+                    body,
+                )
+            elif meter_type == "DIALS":
+                reading = handle_analog_meter(
+                    image,
+                    few_shot_images,
+                    few_shot_filenames,
+                    model_id,
+                    body,
+                )
+            else:  # meter_type == "ANALOG":
+                reading = handle_analog_meter(
+                    image,
+                    few_shot_images,
+                    few_shot_filenames,
+                    model_id,
+                    body,
+                )
+            image_reading += f"Meter read for image: {image} is: {reading} \n"
 
-        message_list = create_image_read_message_list(
-            example_images=few_shot_images,
-            file_names=few_shot_filenames,
-            query_images=img,
-        )
-        LOGGER.info(f"Image final:{img}")
-        response = BEDROCK_CLIENT.invoke_model(
-            modelId=model_id,
-            body=json.dumps(
-                {
-                    "anthropic_version": "bedrock-2023-05-31",
-                    "max_tokens": body["model_params"]["output_length"],
-                    "messages": message_list,
-                }
-            ),
-        )
-        result = json.loads(response.get("body").read())
-        image_reading = result.get("content", [])[0]["text"]
-        if '"' not in image_reading:
-            image_reading = surround_float_with_quotes(image_reading)
-        LOGGER.info(f"LLM answer for image reading: {image_reading}")
-
-        # message_list = create_image_number_classification_message_list(
-        #     example_images=few_shot_images, file_names=few_shot_filenames, query_images=img, image_numbers=img_numbers
-        # )
-        # response = BEDROCK_CLIENT.invoke_model(
-        #     modelId=model_id,
-        #     body=json.dumps(
-        #         {
-        #             "anthropic_version": "bedrock-2023-05-31",
-        #             "max_tokens": body["model_params"]["output_length"],
-        #             "messages": message_list,
-        #         }
-        #     ),
-        # )
-        # result = json.loads(response.get("body").read())
-        # image_reading = result.get("content", [])[0]["text"]
-        # image_reading = parse_response(result.get("content", [])[0]["text"], tag="value")
-        # # if '"' not in image_reading:
-        # #     image_reading = surround_float_with_quotes(image_reading)
-        # LOGGER.info(f"LLM answer for image reading: {image_reading}")
-
-        # corrected_answers = []
-        # for image in img:
-        #     message_list = create_image_decimals_message_list(
-        #         example_images=few_shot_images,
-        #         file_names=few_shot_filenames,
-        #         query_image=image,
-        #         image_reading=image_reading,
-        #     )
-        #     response = BEDROCK_CLIENT.invoke_model(
-        #         modelId=model_id,
-        #         body=json.dumps(
-        #             {
-        #                 "anthropic_version": "bedrock-2023-05-31",
-        #                 "max_tokens": body["model_params"]["output_length"],
-        #                 "messages": message_list,
-        #             }
-        #         ),
-        #     )
-        #     result = json.loads(response.get("body").read())
-        #     print(result)
-        #     image_value = parse_response(result.get("content", [])[0]["text"], tag="value")
-        #     LOGGER.info(f"LLM answer for image decimal point correction: {image_value}")
-        #     corrected_answers.append(image_value)
-
-        # print(corrected_answers)
-        # if len(corrected_answers) > 1:
-        #     lines = image_reading.splitlines()
-        #     image_reading = ""
-        #     i = 0
-        #     for line in lines:
-        #         if line.strip() and i < len(floats) and i < len(validation_answers):
-        #             if str(floats[i]) in line and validation_answers[i] == "YES":
-        #                 image_reading += line + "\n"
-        #             i += 1
-        # else:
-        #     if validation_answers[0] == "NO":
-        #         image_reading = ""
-        #         """
+        LOGGER.info(f"Image reading: {image_reading}")
 
     """
     if img:
@@ -407,7 +430,7 @@ def _lambda_handler(
         else:
             if validation_answers[0] == "NO":
                 image_reading = ""
-                """
+    """
 
     # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
