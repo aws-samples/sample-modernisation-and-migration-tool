@@ -13,6 +13,14 @@ readings = {
     "electricity_meter_4.jpeg": "00025",
 }
 
+meter_types = {
+    "gas_meter_1.jpg": "ANALOG",
+    "gas_meter_2.jpeg": "ANALOG",
+    "gas_meter_3.jpeg": "DIALS",
+    "gas_meter_4.jpg": "DIGITAL",
+    "electricity_meter_4.jpeg": "DIGITAL",
+}
+
 readings_list = {
     "gas_meter_1.jpg": ["00005.901", "22627.336", "92383.23"],
     "gas_meter_2.jpeg": ["92383.23", "22627.336", "00005.901", "88and 2"],
@@ -29,76 +37,64 @@ def get_base64_encoded_image(image_path):
         return base_64_encoded_data.decode("utf-8")
 
 
+def adjust_contrast_brightness(img, contrast: float = 1.0, brightness: int = 0):
+    """
+    Adjusts contrast and brightness of an uint8 image.
+    contrast:   (0.0,  inf) with 1.0 leaving the contrast as is
+    brightness: [-255, 255] with 0 leaving the brightness as is
+    """
+    brightness += int(round(255 * (1 - contrast) / 2))
+    return cv2.addWeighted(img, contrast, img, 0, brightness)
+
+
+def image_to_bts(frame):
+    """
+    :param frame: WxHx3 ndarray
+    """
+    _, bts = cv2.imencode(".jpg", frame)
+    return bts.tobytes()
+
+
 def get_image_bytes(image_path):
-    with open(image_path, "rb") as image_file:
-        return bytearray(image_file.read())
+    img = cv2.imread(image_path)
+    img = adjust_contrast_brightness(img, contrast=1.5)
+    return image_to_bts(img)
+    # with open(image_path, "rb") as image_file:
+    #     return bytearray(image_file.read())
 
 
-def create_query_message_content(query_images, final_message):
-    media_types = []
-    for query_image in query_images:
-        image_media_type = "image/jpeg"
-        _, extension = os.path.splitext(query_image)
-        if extension.lower() == ".png":
-            image_media_type = "image/png"
-        elif extension.lower() == ".gif":
-            image_media_type = "image/gif"
-        elif extension.lower() == ".bmp":
-            image_media_type = "image/bmp"
-        media_types.append(image_media_type)
-    if len(query_images) > 1:
-        query_content = []
-        for i, query_image in enumerate(query_images):
-            query_content.append(
-                {
-                    "type": "text",
-                    "text": f"Image {chr(65+i)}:",
-                }
-            )
-            query_content.append(
-                {
-                    "type": "image",
-                    "source": {
-                        "type": "base64",
-                        "media_type": media_types[i],
-                        "data": get_base64_encoded_image(query_image),
-                    },
-                }
-            )
-        query_content.append(
-            {
-                "type": "text",
-                "text": final_message,
-            }
-        )
-    else:
-        query_content = [
-            {
-                "type": "image",
-                "source": {
-                    "type": "base64",
-                    "media_type": media_types[0],
-                    "data": get_base64_encoded_image(query_images[0]),
-                },
+def create_query_message_content(query_image, final_message):
+    image_media_type = "image/jpeg"
+    _, extension = os.path.splitext(query_image)
+    if extension.lower() == ".png":
+        image_media_type = "image/png"
+    elif extension.lower() == ".gif":
+        image_media_type = "image/gif"
+    elif extension.lower() == ".bmp":
+        image_media_type = "image/bmp"
+    return [
+        {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": image_media_type,
+                "data": get_base64_encoded_image(query_image),
             },
-            {
-                "type": "text",
-                "text": final_message,
-            },
-        ]
-    return query_content
+        },
+        {
+            "type": "text",
+            "text": final_message,
+        },
+    ]
 
 
 def create_image_read_message_list(
     example_images,
-    query_images,
+    query_image,
     file_names,
 ):
-    if len(query_images) > 1:
-        final_message = "What is the meter reading across these images? what is the meter type?"
-    else:
-        final_message = "What is the meter reading? what is the meter type?"
-    query_content = create_query_message_content(query_images, final_message)
+    final_message = "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else."
+    query_content = create_query_message_content(query_image, final_message)
 
     return [
         {
@@ -114,7 +110,7 @@ def create_image_read_message_list(
                 },
                 {
                     "type": "text",
-                    "text": "What is the meter reading? what is the meter type?",
+                    "text": "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
                 },
             ],
         },
@@ -123,7 +119,7 @@ def create_image_read_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"The meter reading is {readings[file_names[0]]}. The meter type is digital.",
+                    "text": f"<reading>{readings[file_names[0]]}</reading>",
                 }
             ],
         },
@@ -140,7 +136,7 @@ def create_image_read_message_list(
                 },
                 {
                     "type": "text",
-                    "text": "What is the meter reading? what is the meter type?",
+                    "text": "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
                 },
             ],
         },
@@ -149,7 +145,7 @@ def create_image_read_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"The meter reading is {readings[file_names[1]]}. The meter type is digital.",
+                    "text": f"<reading>{readings[file_names[1]]}</reading>",
                 }
             ],
         },
@@ -166,7 +162,7 @@ def create_image_read_message_list(
                 },
                 {
                     "type": "text",
-                    "text": "What is the meter reading? what is the meter type?",
+                    "text": "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
                 },
             ],
         },
@@ -175,7 +171,7 @@ def create_image_read_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"The meter reading is {readings[file_names[2]]}. The meter type is analog.",
+                    "text": f"<reading>{readings[file_names[2]]}</reading>",
                 }
             ],
         },
@@ -192,7 +188,7 @@ def create_image_read_message_list(
                 },
                 {
                     "type": "text",
-                    "text": "What is the meter reading? what is the meter type?",
+                    "text": "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
                 },
             ],
         },
@@ -201,7 +197,7 @@ def create_image_read_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"The meter reading is {readings[file_names[3]]}. The meter type is digital.",
+                    "text": f"<reading>{readings[file_names[3]]}</reading>",
                 }
             ],
         },
@@ -218,7 +214,7 @@ def create_image_read_message_list(
                 },
                 {
                     "type": "text",
-                    "text": "What is the meter reading? what is the meter type?",
+                    "text": "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
                 },
             ],
         },
@@ -227,7 +223,150 @@ def create_image_read_message_list(
             "content": [
                 {
                     "type": "text",
-                    "text": f"The meter reading is {readings[file_names[4]]}. The meter type is digital.",
+                    "text": f"<reading>{readings[file_names[4]]}</reading>",
+                }
+            ],
+        },
+        {"role": "user", "content": query_content},
+    ]
+
+
+def create_meter_type_classification_message_list(
+    example_images,
+    query_image,
+    file_names,
+):
+    query_message = 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.'
+    query_content = create_query_message_content(query_image, query_message)
+
+    return [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg",
+                        "data": get_base64_encoded_image(example_images[0]),
+                    },
+                },
+                {
+                    "type": "text",
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                },
+            ],
+        },
+        {
+            "role": "assistant",
+            "content": [
+                {
+                    "type": "text",
+                    "text": f"<meter_type>{meter_types[file_names[0]]}</meter_type><measures>Gas</measures>",
+                }
+            ],
+        },
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg",
+                        "data": get_base64_encoded_image(example_images[1]),
+                    },
+                },
+                {
+                    "type": "text",
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                },
+            ],
+        },
+        {
+            "role": "assistant",
+            "content": [
+                {
+                    "type": "text",
+                    "text": f"<meter_type>{meter_types[file_names[1]]}</meter_type><measures>Gas</measures>",
+                }
+            ],
+        },
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg",
+                        "data": get_base64_encoded_image(example_images[2]),
+                    },
+                },
+                {
+                    "type": "text",
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                },
+            ],
+        },
+        {
+            "role": "assistant",
+            "content": [
+                {
+                    "type": "text",
+                    "text": f"<meter_type>{meter_types[file_names[2]]}</meter_type><measures>Gas</measures>",
+                }
+            ],
+        },
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg",
+                        "data": get_base64_encoded_image(example_images[3]),
+                    },
+                },
+                {
+                    "type": "text",
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                },
+            ],
+        },
+        {
+            "role": "assistant",
+            "content": [
+                {
+                    "type": "text",
+                    "text": f"<meter_type>{meter_types[file_names[3]]}</meter_type><measures>Gas</measures>",
+                }
+            ],
+        },
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg",
+                        "data": get_base64_encoded_image(example_images[4]),
+                    },
+                },
+                {
+                    "type": "text",
+                    "text": 'What is the meter type in the image? Is it a meter for electricity or gas? Return your answer within <meter_type>meter type</meter_type><measures>Electricity or Gas</measures>. Meter types can be one of: "DIGITAL" or "ANALOG" or "DIALS". Do not say anything else.',
+                },
+            ],
+        },
+        {
+            "role": "assistant",
+            "content": [
+                {
+                    "type": "text",
+                    "text": f"<meter_type>{meter_types[file_names[4]]}</meter_type><measures>Electricity</measures>",
                 }
             ],
         },
@@ -237,15 +376,12 @@ def create_image_read_message_list(
 
 def create_image_number_classification_message_list(
     example_images,
-    query_images,
+    query_image,
     file_names,
     image_numbers,
 ):
-    if len(query_images) > 1:
-        final_message = f"What is the correct meter reading across these images? choose one of the following values {str(image_numbers)}. Only return the chosen value in this format <value>meter reading</value>. If you cannot make a clear meter reading, respond with <value>None</value>"
-    else:
-        final_message = f"What is the correct meter reading in the image? choose one of the following values {str(image_numbers)}. Only return the chosen value in this format <value>meter reading</value>. If you cannot make a clear meter reading, respond with <value>None</value>"
-    query_content = create_query_message_content(query_images, final_message)
+    final_message = f"What is the correct meter reading in the image? choose one of the following values {str(image_numbers)}. Only return the chosen value in this format <value>meter reading</value>. If you cannot make a clear meter reading, respond with <value>None</value>"
+    query_content = create_query_message_content(query_image, final_message)
 
     return [
         {
@@ -380,82 +516,6 @@ def create_image_number_classification_message_list(
         },
         {"role": "user", "content": query_content},
     ]
-
-
-def create_image_decimals_message_list(
-    example_images,
-    file_names,
-    query_image,
-    image_reading,
-):
-    final_message = f"Look at the image and the meter reading {str(image_reading)}. Determine if there is a missing decimal point in the reading, and return the corrected value <value>correct reading</value>. If the original reading value was correct, return <value>original meter read</value>"
-    query_content = create_query_message_content([query_image], final_message)
-
-    return [
-        {
-            "role": "user",
-            "content": [
-                {
-                    "type": "image",
-                    "source": {
-                        "type": "base64",
-                        "media_type": "image/jpeg",
-                        "data": get_base64_encoded_image(example_images[0]),
-                    },
-                },
-                {
-                    "type": "text",
-                    "text": "Look at the image and the meter reading 22627336. Determine if there is a missing decimal point in the reading, and return the corrected value <value>correct reading</value>. If the original reading value was correct, return <value>original meter read</value>",
-                },
-            ],
-        },
-        {
-            "role": "assistant",
-            "content": [
-                {
-                    "type": "text",
-                    "text": f"<value>{readings[file_names[0]]}</value>",
-                }
-            ],
-        },
-        {
-            "role": "user",
-            "content": [
-                {
-                    "type": "image",
-                    "source": {
-                        "type": "base64",
-                        "media_type": "image/jpeg",
-                        "data": get_base64_encoded_image(example_images[1]),
-                    },
-                },
-                {
-                    "type": "text",
-                    "text": f"Look at the image and the meter reading {str(readings[file_names[1]])}. Determine if there is a missing decimal point in the reading, and return the corrected value <value>correct reading</value>. If the original reading value was correct, return <value>original meter read</value>",
-                },
-            ],
-        },
-        {
-            "role": "assistant",
-            "content": [
-                {
-                    "type": "text",
-                    "text": f"<value>{readings[file_names[1]]}</value>",
-                }
-            ],
-        },
-        {"role": "user", "content": query_content},
-    ]
-
-
-def create_image_validation_message_list(
-    query_image,
-    image_reading,
-):
-    final_message = f"Is the meter reading in the image approximately {str(image_reading)}? answer with <answer>YES</answer> or <answer>NO</answer>, do not say anything else."
-    query_content = create_query_message_content([query_image], final_message)
-
-    return [{"role": "user", "content": query_content}]
 
 
 def meter_disp_segment(img, cropped_file_path):
