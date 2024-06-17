@@ -2,13 +2,14 @@ langchain==0.1.14
 langchain-community==0.0.31
 requests-aws4auth==1.2.3
 boto3==1.28.67
-google-search-results
 tabulate
 pandas==1.5.1
 aws-lambda-powertools==2.26.1
 fastjsonschema
 tiktoken
 nltk
-yfinance==0.2.35
 pillow
 docx2txt
+opencv-python
+tenacity==8.3.0
+numpy

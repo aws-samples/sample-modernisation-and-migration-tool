@@ -128,7 +128,7 @@ The attributes may not be explicitly labeled in the email. You will need to iden
 The required attributes will be provided in XML tags of required_attributes. The extracted attributes will be provided in XML tags of extracted_attributes.
 
 Here are the instructions for how to respond:
-<response_instructions>{response_instructions} </response_instructions>
+<response_instructions>{response_instructions}</response_instructions>
 
 When writing the email response, follow the guidelines provided in the guidelines XML tags:
 <guidelines>{instructions}</guidelines>

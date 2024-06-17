@@ -2,11 +2,11 @@
 #   LIBRARIES & LOGGER
 #########################
 
-import glob
 import json
 import logging
 import os
 import re
+import shutil
 import sys
 import time
 from datetime import datetime
@@ -27,7 +27,10 @@ from category_constants.category_attributes import (
     RESPONSE_INSTRUCTIONS_DICT,
 )
 from category_constants.system_check import read_from_system
-from image_prompt import create_image_read_message_list, create_image_validation_message_list
+from image_prompt import (
+    create_image_read_message_list,
+    get_image_bytes,
+)
 from langchain.chains import LLMChain
 from langchain_community.chat_models import BedrockChat as Bedrock
 from messaging.publishers.websocket import WebSocketPublisher
@@ -85,6 +88,7 @@ dynamodb = boto3.resource("dynamodb")
 MODEL_PARAMS_TABLE = dynamodb.Table(os.environ["MODEL_PARAMS_TABLE_NAME"])
 BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
 
+TEXTRACT_CLIENT = boto3.client("textract", region_name=BEDROCK_REGION)
 
 #########################
 #        HANDLER
@@ -121,6 +125,10 @@ def convert_types(d):
 
 def extract_floats(text):
     return [float(x) for x in re.findall(r"(-?\d+\.?\d*)", text)]
+
+
+def has_numbers(text):
+    return any(char.isdigit() for char in text)
 
 
 def surround_float_with_quotes(text):
@@ -247,8 +255,104 @@ def _lambda_handler(
     email_type = parse_email_type(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"LLM answer for email_type: {email_type}")
 
-    # create message list for email images
+    # create cropped images from email images for textract
     image_reading = ""
+    if img:
+        img_numbers = []
+        for file in os.listdir(img_file_path):
+            print(file)
+            image_bytes = get_image_bytes(os.path.join(img_file_path + file))
+            # Call Amazon Textract
+            response = TEXTRACT_CLIENT.detect_document_text(Document={"Bytes": image_bytes})
+
+            # Print detected text
+            for item in response["Blocks"]:
+                if item["BlockType"] == "LINE" and has_numbers(item["Text"]):
+                    print(item["Text"])
+                    img_numbers.append(item["Text"])
+
+        message_list = create_image_read_message_list(
+            example_images=few_shot_images,
+            file_names=few_shot_filenames,
+            query_images=img,
+        )
+        LOGGER.info(f"Image final:{img}")
+        response = BEDROCK_CLIENT.invoke_model(
+            modelId=model_id,
+            body=json.dumps(
+                {
+                    "anthropic_version": "bedrock-2023-05-31",
+                    "max_tokens": body["model_params"]["output_length"],
+                    "messages": message_list,
+                }
+            ),
+        )
+        result = json.loads(response.get("body").read())
+        image_reading = result.get("content", [])[0]["text"]
+        if '"' not in image_reading:
+            image_reading = surround_float_with_quotes(image_reading)
+        LOGGER.info(f"LLM answer for image reading: {image_reading}")
+
+        # message_list = create_image_number_classification_message_list(
+        #     example_images=few_shot_images, file_names=few_shot_filenames, query_images=img, image_numbers=img_numbers
+        # )
+        # response = BEDROCK_CLIENT.invoke_model(
+        #     modelId=model_id,
+        #     body=json.dumps(
+        #         {
+        #             "anthropic_version": "bedrock-2023-05-31",
+        #             "max_tokens": body["model_params"]["output_length"],
+        #             "messages": message_list,
+        #         }
+        #     ),
+        # )
+        # result = json.loads(response.get("body").read())
+        # image_reading = result.get("content", [])[0]["text"]
+        # image_reading = parse_response(result.get("content", [])[0]["text"], tag="value")
+        # # if '"' not in image_reading:
+        # #     image_reading = surround_float_with_quotes(image_reading)
+        # LOGGER.info(f"LLM answer for image reading: {image_reading}")
+
+        # corrected_answers = []
+        # for image in img:
+        #     message_list = create_image_decimals_message_list(
+        #         example_images=few_shot_images,
+        #         file_names=few_shot_filenames,
+        #         query_image=image,
+        #         image_reading=image_reading,
+        #     )
+        #     response = BEDROCK_CLIENT.invoke_model(
+        #         modelId=model_id,
+        #         body=json.dumps(
+        #             {
+        #                 "anthropic_version": "bedrock-2023-05-31",
+        #                 "max_tokens": body["model_params"]["output_length"],
+        #                 "messages": message_list,
+        #             }
+        #         ),
+        #     )
+        #     result = json.loads(response.get("body").read())
+        #     print(result)
+        #     image_value = parse_response(result.get("content", [])[0]["text"], tag="value")
+        #     LOGGER.info(f"LLM answer for image decimal point correction: {image_value}")
+        #     corrected_answers.append(image_value)
+
+        # print(corrected_answers)
+        # if len(corrected_answers) > 1:
+        #     lines = image_reading.splitlines()
+        #     image_reading = ""
+        #     i = 0
+        #     for line in lines:
+        #         if line.strip() and i < len(floats) and i < len(validation_answers):
+        #             if str(floats[i]) in line and validation_answers[i] == "YES":
+        #                 image_reading += line + "\n"
+        #             i += 1
+        # else:
+        #     if validation_answers[0] == "NO":
+        #         image_reading = ""
+        #         """
+
+    """
     if img:
         message_list = create_image_read_message_list(
             example_images=few_shot_images,
@@ -303,6 +407,7 @@ def _lambda_handler(
         else:
             if validation_answers[0] == "NO":
                 image_reading = ""
+                """
 
     # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
@@ -319,7 +424,7 @@ def _lambda_handler(
     llm_response_att = llm_chain(
         {
             "email": email,
-            "image_readings": image_reading,
+            "image_readings": f"The meter reading is {image_reading}",
             "attributes": "\n".join(attributes),
         }
     )
@@ -367,9 +472,16 @@ def _lambda_handler(
     )
     message_service.post(payload=serialized_response_body)
 
-    files = glob.glob(img_file_path + "*")
-    for f in files:
-        os.remove(f)
+    folder = img_file_path
+    for filename in os.listdir(folder):
+        file_path = os.path.join(folder, filename)
+        try:
+            if os.path.isfile(file_path) or os.path.islink(file_path):
+                os.unlink(file_path)
+            elif os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+        except Exception as e:
+            print("Failed to delete %s. Reason: %s" % (file_path, e))
 
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)
