@@ -11,4 +11,5 @@ nltk
 pillow
 docx2txt
 opencv-python
+tenacity==8.3.0
 numpy

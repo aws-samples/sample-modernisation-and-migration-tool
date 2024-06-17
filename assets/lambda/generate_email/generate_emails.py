@@ -28,7 +28,7 @@ from category_constants.category_attributes import (
 )
 from category_constants.system_check import read_from_system
 from image_prompt import (
-    create_image_number_classification_message_list,
+    create_image_read_message_list,
     get_image_bytes,
 )
 from langchain.chains import LLMChain
@@ -259,13 +259,6 @@ def _lambda_handler(
     image_reading = ""
     if img:
         img_numbers = []
-        # cropped_image_file_path = "/tmp/img/cropped_images/"
-        # if not os.path.exists(cropped_image_file_path):
-        #     os.makedirs(cropped_image_file_path)
-        # meter_disp_segment(img, cropped_image_file_path)
-
-        # LOGGER.info(f"files in cropped directory: {os.listdir(cropped_image_file_path)}")
-        # for file in os.listdir(cropped_image_file_path):
         for file in os.listdir(img_file_path):
             print(file)
             image_bytes = get_image_bytes(os.path.join(img_file_path + file))
@@ -278,9 +271,12 @@ def _lambda_handler(
                     print(item["Text"])
                     img_numbers.append(item["Text"])
 
-        message_list = create_image_number_classification_message_list(
-            example_images=few_shot_images, file_names=few_shot_filenames, query_images=img, image_numbers=img_numbers
+        message_list = create_image_read_message_list(
+            example_images=few_shot_images,
+            file_names=few_shot_filenames,
+            query_images=img,
         )
+        LOGGER.info(f"Image final:{img}")
         response = BEDROCK_CLIENT.invoke_model(
             modelId=model_id,
             body=json.dumps(
@@ -293,10 +289,29 @@ def _lambda_handler(
         )
         result = json.loads(response.get("body").read())
         image_reading = result.get("content", [])[0]["text"]
-        image_reading = parse_response(result.get("content", [])[0]["text"], tag="value")
-        # if '"' not in image_reading:
-        #     image_reading = surround_float_with_quotes(image_reading)
+        if '"' not in image_reading:
+            image_reading = surround_float_with_quotes(image_reading)
         LOGGER.info(f"LLM answer for image reading: {image_reading}")
+
+        # message_list = create_image_number_classification_message_list(
+        #     example_images=few_shot_images, file_names=few_shot_filenames, query_images=img, image_numbers=img_numbers
+        # )
+        # response = BEDROCK_CLIENT.invoke_model(
+        #     modelId=model_id,
+        #     body=json.dumps(
+        #         {
+        #             "anthropic_version": "bedrock-2023-05-31",
+        #             "max_tokens": body["model_params"]["output_length"],
+        #             "messages": message_list,
+        #         }
+        #     ),
+        # )
+        # result = json.loads(response.get("body").read())
+        # image_reading = result.get("content", [])[0]["text"]
+        # image_reading = parse_response(result.get("content", [])[0]["text"], tag="value")
+        # # if '"' not in image_reading:
+        # #     image_reading = surround_float_with_quotes(image_reading)
+        # LOGGER.info(f"LLM answer for image reading: {image_reading}")
 
         # corrected_answers = []
         # for image in img:
