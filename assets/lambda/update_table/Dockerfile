@@ -8,7 +8,7 @@ COPY ${REQUIREMENTS_CODE}/requirements.txt ${LAMBDA_TASK_ROOT}
 RUN python -m pip install --upgrade pip
 RUN python -m pip install -r requirements.txt
 
-COPY lambda/extract_image/extract_image.py ${LAMBDA_TASK_ROOT}
+COPY lambda/update_table/update_table.py ${LAMBDA_TASK_ROOT}
 COPY layers/adosea/python ${LAMBDA_TASK_ROOT}
 
-CMD [ "extract_image.lambda_handler" ]
+CMD [ "update_table.lambda_handler" ]

@@ -18,6 +18,7 @@ import streamlit as st
 path = Path(os.path.dirname(__file__))
 sys.path.append(str(path.parent.parent.absolute()))
 
+import components.dynamoDB as ddb
 import components.genai_api as genai_api  # noqa: E402
 from components.constants import PLACEHOLDER_TEXT
 from components.frontend import show_empty_container  # noqa: E402
@@ -93,6 +94,38 @@ def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
 
             else:
                 st.session_state["llm_email"] = PLACEHOLDER_TEXT
+
+        thinking_placeholder.empty()
+        vertical_space.empty()
+
+
+def run_update_query() -> None:
+    """
+    Runs API call to retrieve LLM answer
+    """
+
+    LOGGER.log(logging.DEBUG, ("Inside run_update_query()"))
+
+
+    # generate the answer
+    thinking_placeholder = st.empty()
+    vertical_space = show_empty_container()
+    with thinking_placeholder.container():
+        if st.session_state["category"] is not None:
+            with st.spinner("Updating Tables..."):
+                asyncio.run(
+                    ddb.invoke_update(
+                        category=st.session_state["category"],
+                        possible_attributes= st.session_state["possible_attributes"],
+                        required_attributes= st.session_state["required_attributes"],
+                        instructions= st.session_state["instructions"],
+                        few_shot_examples=st.session_state["few_shot_examples"],
+                        access_token=st.session_state["access_token"],
+                    )
+                )
+
+        #else:
+            #st.session_state["llm_email"] = PLACEHOLDER_TEXT
 
         thinking_placeholder.empty()
         vertical_space.empty()

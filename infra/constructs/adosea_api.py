@@ -10,7 +10,6 @@ File content:
 import json
 
 import aws_cdk.aws_apigatewayv2_alpha as _apigw
-import aws_cdk.aws_lambda_event_sources as eventsources
 from aws_cdk import Aws, CfnOutput, Duration, RemovalPolicy
 from aws_cdk import aws_cognito as cognito
 from aws_cdk import aws_dynamodb as ddb
@@ -90,6 +89,7 @@ class AdoseaAPIConstructs(Construct):
         self.create_roles()
         self.create_lambda_functions()
         self.websocket_construct.add_route("generate", self.email_gen_lambda)
+        self.websocket_construct.add_route("update", self.update_table_lambda)
 
         # authorizer = HttpIamAuthorizer()
         authorizer = HttpUserPoolAuthorizer(
@@ -179,23 +179,34 @@ class AdoseaAPIConstructs(Construct):
 
     ## **************** DynamoDB ****************
     def create_dynamodb(self):
-        self.chat_history_table = ddb.Table(
+        self.required_attributes_table = ddb.Table(
             self,
-            f"{self.stack_name}-chat-history",
-            table_name=f"{self.stack_name}-chat-history",
-            partition_key=ddb.Attribute(name="SessionId", type=ddb.AttributeType.STRING),
+            f"{self.stack_name}-required-attributes",
+            table_name=f"{self.stack_name}-required-attributes",
+            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
             point_in_time_recovery=True,
         )
 
-        self.model_params_table = ddb.Table(
+        self.possible_attributes_table = ddb.Table(
             self,
-            f"{self.stack_name}-model-params",
-            table_name=f"{self.stack_name}-model-params",
-            partition_key=ddb.Attribute(name="model", type=ddb.AttributeType.STRING),
-            sort_key=ddb.Attribute(name="action", type=ddb.AttributeType.STRING),
+            f"{self.stack_name}-possible-attributes",
+            table_name=f"{self.stack_name}-possible-attributes",
+            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
+            table_class=ddb.TableClass.STANDARD,
+            billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
+            removal_policy=RemovalPolicy.DESTROY,
+            point_in_time_recovery=True,
+        )
+
+        self.response_instructions_table = ddb.Table(
+            self,
+            f"{self.stack_name}-response-instructions",
+            table_name=f"{self.stack_name}-response-instructions_1",
+            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
+            #sort_key=ddb.Attribute(name="action", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
@@ -203,12 +214,12 @@ class AdoseaAPIConstructs(Construct):
             point_in_time_recovery=True,
         )
 
-        self.rag_prompt_table = ddb.Table(
+        self.few_shot_example_table = ddb.Table(
             self,
-            f"{self.stack_name}-rag-prompts",
-            table_name=f"{self.stack_name}-rag-prompts",
-            partition_key=ddb.Attribute(name="model", type=ddb.AttributeType.STRING),
-            sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
+            f"{self.stack_name}-few-shots",
+            table_name=f"{self.stack_name}-few-shots_1",
+            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
+            #sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
@@ -235,16 +246,49 @@ class AdoseaAPIConstructs(Construct):
             memory_size=4096,
             timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
             environment={
-                "TABLE_NAME": self.chat_history_table.table_name,
+                #"TABLE_NAME": self.chat_history_table.table_name,
                 "BUCKET_NAME": self.s3_data_bucket.bucket_name,
                 "BEDROCK_REGION": self.bedrock_region,
                 "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
-                "MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
-                "RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
+                #"MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
+                #"RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
             },
             role=self.lambda_rag_role,
         )
         self.email_gen_lambda.add_alias(
+            "Warm",
+            provisioned_concurrent_executions=0,
+            description="Alias used for Lambda provisioned concurrency",
+        )
+
+        self.update_table_lambda = _lambda.DockerImageFunction(
+            self,
+            f"{self.stack_name}-update-table-lambda",
+            architecture=self._architecture,
+            code=_lambda.DockerImageCode.from_image_asset(
+                "./assets",
+                file="lambda/update_table/Dockerfile",
+                build_args={
+                    "REQUIREMENTS_CODE": "layers/libraries/bedrock",
+                    "FUNCTION_CODE": "lambda/update_table/update_table.py",
+                },
+            ),
+            function_name=f"{self.stack_name}-update-table",
+            memory_size=4096,
+            timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
+            environment={
+                #"TABLE_NAME": self.chat_history_table.table_name,
+                "BUCKET_NAME": self.s3_data_bucket.bucket_name,
+                "BEDROCK_REGION": self.bedrock_region,
+                "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
+                "REQUIRED_ATTRIBUTES_TABLE_NAME": self.required_attributes_table.table_name,
+                "POSSIBLE_ATTRIBUTES_TABLE_NAME": self.possible_attributes_table.table_name,
+                "RESPONSE_INSTRUCTIONS_TABLE_NAME": self.response_instructions_table.table_name,
+                "FEW_SHOT_TABLE_NAME": self.few_shot_example_table.table_name,
+            },
+            role=self.lambda_rag_role,
+        )
+        self.update_table_lambda.add_alias(
             "Warm",
             provisioned_concurrent_executions=0,
             description="Alias used for Lambda provisioned concurrency",
@@ -263,16 +307,11 @@ class AdoseaAPIConstructs(Construct):
             timeout=Duration.seconds(60),
             environment={
                 "BUCKET_NAME": self.s3_data_bucket.bucket_name,
-                "DB_TABLE": self.model_params_table.table_name,
+                #"DB_TABLE": self.model_params_table.table_name,
             },
             role=self.logs_db_streams_role,
         )
-        self.logs_db_streams_lambda.add_event_source(
-            eventsources.DynamoEventSource(
-                self.model_params_table,
-                starting_position=_lambda.StartingPosition.LATEST,
-            )
-        )
+
 
     ## **************** IAM Permissions ****************
     def create_roles(self: str):
@@ -325,7 +364,11 @@ class AdoseaAPIConstructs(Construct):
                         "dynamodb:UpdateItem",
                     ],
                     resources=[
-                        self.chat_history_table.table_arn,
+                        #self.chat_history_table.table_arn,
+                        self.required_attributes_table.table_arn,
+                        self.possible_attributes_table.table_arn,
+                        self.response_instructions_table.table_arn,
+                        self.few_shot_example_table.table_arn,
                     ],
                 )
             ]
@@ -337,57 +380,6 @@ class AdoseaAPIConstructs(Construct):
             document=chat_history_db_docpolicy,
         )
         self.lambda_rag_role.attach_inline_policy(chat_history_db_policy)
-
-        model_params_db_docpolicy = iam.PolicyDocument(
-            statements=[
-                iam.PolicyStatement(
-                    actions=[
-                        "dynamodb:PutItem",
-                        "dynamodb:GetItem",
-                        "dynamodb:DeleteItem",
-                    ],
-                    resources=[
-                        self.model_params_table.table_arn,
-                        self.rag_prompt_table.table_arn,
-                    ],
-                )
-            ]
-        )
-
-        model_params_db_policy = iam.Policy(
-            self,
-            f"{self.stack_name}-model-params-db-policy",
-            policy_name=f"{self.stack_name}-model-params-db-policy",
-            document=model_params_db_docpolicy,
-        )
-
-        self.lambda_rag_role.attach_inline_policy(model_params_db_policy)
-
-        read_db_streams_docpolicy = iam.PolicyDocument(
-            statements=[
-                iam.PolicyStatement(
-                    actions=[
-                        "dynamodb:GetShardIterator",
-                        "dynamodb:DescribeStream",
-                        "dynamodb:GetRecords",
-                    ],
-                    resources=[
-                        self.model_params_table.table_stream_arn,
-                    ],
-                ),
-                iam.PolicyStatement(
-                    actions=["dynamodb:ListStreams"],
-                    resources=["*"],
-                ),
-            ],
-        )
-        read_db_streams_policy = iam.Policy(
-            self,
-            f"{self.stack_name}-read-db-streams-policy",
-            policy_name=f"{self.stack_name}-read-db-streams-policy",
-            document=read_db_streams_docpolicy,
-        )
-        self.logs_db_streams_role.attach_inline_policy(read_db_streams_policy)
 
         ## ********* Websocket Invocation *********
 
