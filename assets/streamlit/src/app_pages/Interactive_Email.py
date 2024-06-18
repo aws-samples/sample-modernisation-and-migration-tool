@@ -38,6 +38,7 @@ from components.constants import (
 from components.frontend import show_footer
 from components.model_spec_utils import get_models_specs
 from components.s3_utils import create_presigned_url
+from components.session_utils import run_update_query
 from components.styling import set_page_styling
 from st_pages import add_indentation, show_pages_from_config
 
@@ -107,7 +108,7 @@ if not st.session_state["authenticated"]:
 #BEDROCK_MODEL_IDS = json.loads(os.environ.get("BEDROCK_MODEL_IDS"))
 MODELS_DISPLAYED, MODEL_SPECS = get_models_specs(sm_endpoints={}, path=path)
 
-RUN_EXTRACTION = False
+RUN_UPDATE = False
 
 
 #########################
@@ -119,7 +120,10 @@ st.session_state.setdefault("ai_model", MODELS_DISPLAYED[0])
 st.session_state.setdefault("parsed_response", [])
 st.session_state.setdefault("raw_response", [])
 st.session_state.setdefault("texts", [])
-st.session_state.setdefault("num_docs", DEFAULT_DOCS)
+st.session_state.setdefault("required_attributes", [])
+st.session_state.setdefault("possible_attributes", [])
+st.session_state.setdefault("few_shot_examples", [])
+st.session_state.setdefault("num_category", DEFAULT_DOCS)
 st.session_state.setdefault("num_attributes", DEFAULT_ATTRIBUTES)
 st.session_state.setdefault("num_few_shots", DEFAULT_FEW_SHOTS)
 st.session_state.setdefault("num_instructions", DEFAULT_INSTRUCTIONS)
@@ -140,13 +144,15 @@ def clear_results() -> None:
     """
     st.session_state["parsed_response"] = []
     st.session_state["raw_response"] = []
-    st.session_state["docs"] = []
+    st.session_state["category"] = []
     st.session_state["attributes"] = []
+    st.session_state["required_attributes"] = []
+    st.session_state["possible_attributes"]
     st.session_state["few_shots"] = []
     st.session_state["instructions"] = []
     st.session_state["num_attributes"] = DEFAULT_ATTRIBUTES
     st.session_state["num_instructions"] = DEFAULT_INSTRUCTIONS
-    st.session_state["num_docs"] = DEFAULT_DOCS
+    st.session_state["num_category"] = DEFAULT_DOCS
     st.session_state["num_few_shots"] = DEFAULT_FEW_SHOTS
     st.session_state["docs_uploader_key"] += 1
     st.session_state["attributes_uploader_key"] += 1
@@ -395,7 +401,6 @@ def process_response(parsed_response: list, wide=True) -> dict:
 
     return output_dict
 
-
 #########################
 #       SIDEBAR
 #########################
@@ -483,9 +488,9 @@ with tab_docs:
         key="category_input_type",
         placeholder="Meter Reading",
     )
-    st.session_state["docs"] = new_category
+    st.session_state["category"] = new_category
 
-    LOGGER.info(f"Category: {st.session_state['docs']}")
+    LOGGER.info(f"Category: {st.session_state['category']}")
 
 # attributes
 with tab_attributes:
@@ -538,7 +543,14 @@ with tab_attributes:
                 entity_dict = show_attribute_fields(idx)
                 if entity_dict["name"].strip() and entity_dict["description"].strip():
                     st.session_state["attributes"].append(entity_dict)
+                    if entity_dict["required"]:
+                        st.session_state["required_attributes"].append(entity_dict)
+                    else:
+                        st.session_state["possible_attributes"].append(entity_dict)
+
     LOGGER.info(f"Attributes: {st.session_state['attributes']}")
+    LOGGER.info(f"Requ8red Attributes: {st.session_state['required_attributes']}")
+    LOGGER.info(f"Possible Attributes: {st.session_state['possible_attributes']}")
 
 # instructions
 #if st.session_state["advanced_mode"]:
@@ -659,11 +671,11 @@ with tab_few_shots:
 st.markdown("")
 col1, col2, col3 = st.columns([0.20, 0.60, 0.20])
 with col1:
-    submit_disabled = not any(st.session_state["docs"]) or not any(st.session_state["attributes"])
+    submit_disabled = not any(st.session_state["category"]) or not any(st.session_state["attributes"])
     if st.button(":rocket: Submit Category", disabled=submit_disabled, use_container_width=True):
-        RUN_EXTRACTION = True
+        RUN_UPDATE = True
 with col3:
-    clear_disabled = not any(st.session_state["docs"]) and not st.session_state["parsed_response"]
+    clear_disabled = not any(st.session_state["category"]) and not st.session_state["parsed_response"]
     for i in range(MAX_ATTRIBUTES):
         if (f"name_{i}" in st.session_state and f"description_{i}" in st.session_state) and (
             st.session_state[f"name_{i}"] or st.session_state[f"description_{i}"]
@@ -673,11 +685,11 @@ with col3:
     st.button(":wastebasket: Clear results", on_click=clear_results, disabled=clear_disabled, use_container_width=True)
 
 # show work in progress
-if RUN_EXTRACTION:
+if RUN_UPDATE:
     LOGGER.info("State")
     for k, v in dict(st.session_state).items():
         LOGGER.info(f"{k}={v}")
-    #run_extraction()
+    run_update_query()
 
 # show model response
 if st.session_state.get("parsed_response"):
