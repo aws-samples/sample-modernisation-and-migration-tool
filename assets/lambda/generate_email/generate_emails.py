@@ -40,7 +40,7 @@ from messaging.publishers.websocket import WebSocketPublisher
 from messaging.service import MessageDeliveryService
 from model.bedrock import create_bedrock_client, parse_response, verify_bedrock_client
 from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params
-from model.parser import parse_email_type, parse_json_string, parse_response_string
+from model.parser import CustomJsonDecoder, parse_email_type, parse_json_string, parse_response_string
 from PIL import ImageFile
 from prompter import (
     classify_email_prompt,
@@ -454,7 +454,9 @@ def _lambda_handler(
     LOGGER.info(f"LLM answer for attributes: {llm_response_att}")
 
     # extracted attributes
-    extracted_att_dict = json.loads(parse_json_string(llm_response_att["text"]), object_hook=convert_types)
+    json_dec = CustomJsonDecoder()
+    extracted_att_dict = json_dec.decode(parse_json_string(llm_response_att["text"]))
+    #  = json.loads(, object_hook=convert_types)
     LOGGER.info(f"Extracted attributes: {extracted_att_dict}")
 
     # complete system checks
