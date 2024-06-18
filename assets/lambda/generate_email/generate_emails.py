@@ -28,8 +28,9 @@ from category_constants.category_attributes import (
 )
 from category_constants.system_check import read_from_system
 from image_prompt import (
-    create_image_number_classification_message_list,
-    create_image_read_message_list,
+    create_analog_image_read_message_list,
+    create_dials_image_read_message_list,
+    create_digital_image_number_classification_message_list,
     create_meter_type_classification_message_list,
     get_image_bytes,
 )
@@ -150,7 +151,7 @@ def handle_digital_meter(
         if item["BlockType"] == "LINE" and has_numbers(item["Text"]):
             img_numbers.append(item["Text"])
     LOGGER.info(f"Numeric outputs from Textract {img_numbers}")
-    message_list = create_image_number_classification_message_list(
+    message_list = create_digital_image_number_classification_message_list(
         example_images=few_shot_images,
         file_names=few_shot_filenames,
         query_image=image,
@@ -180,7 +181,7 @@ def handle_analog_meter(
     body,
 ):
     # read the meter value with LLM
-    message_list = create_image_read_message_list(
+    message_list = create_analog_image_read_message_list(
         example_images=few_shot_images,
         file_names=few_shot_filenames,
         query_image=image,
@@ -198,6 +199,35 @@ def handle_analog_meter(
     result = json.loads(response.get("body").read())
     reading = parse_response(result.get("content", [])[0]["text"], tag="reading")
     LOGGER.info(f"LLM answer for image reading in analog meter: {reading}")
+    return reading
+
+
+def handle_dials_meter(
+    image,
+    few_shot_images,
+    few_shot_filenames,
+    model_id,
+    body,
+):
+    # read the meter value with LLM
+    message_list = create_dials_image_read_message_list(
+        example_images=few_shot_images,
+        file_names=few_shot_filenames,
+        query_image=image,
+    )
+    response = BEDROCK_CLIENT.invoke_model(
+        modelId=model_id,
+        body=json.dumps(
+            {
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": body["model_params"]["output_length"],
+                "messages": message_list,
+            }
+        ),
+    )
+    result = json.loads(response.get("body").read())
+    reading = parse_response(result.get("content", [])[0]["text"], tag="reading")
+    LOGGER.info(f"LLM answer for image reading in dials meter: {reading}")
     return reading
 
 
@@ -312,20 +342,20 @@ def _lambda_handler(
     image_reading = ""
     if img:
         # download few shot images
-        few_shot_filenames = []
-        few_shot_images = []
+        meter_type_few_shot_filenames = []
+        meter_type_few_shot_images = []
         bucket = S3.Bucket(S3_BUCKET)
-        for obj in bucket.objects.filter(Prefix="example_pictures/"):
+        for obj in bucket.objects.filter(Prefix="example_pictures/meter_types/"):
             if not obj.key.endswith("/"):
-                local_fs_file_path = f"/tmp/{obj.key.split('/', 1)[-1]}"
+                local_fs_file_path = f"/tmp/{obj.key.split('/')[-1]}"
                 S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
                 LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
-                few_shot_images.append(local_fs_file_path)
-                few_shot_filenames.append(obj.key.split("/", 1)[-1])
+                meter_type_few_shot_images.append(local_fs_file_path)
+                meter_type_few_shot_filenames.append(obj.key.split("/")[-1])
 
         for image in img:
             message_list = create_meter_type_classification_message_list(
-                example_images=few_shot_images, file_names=few_shot_filenames, query_image=image
+                example_images=meter_type_few_shot_images, file_names=meter_type_few_shot_filenames, query_image=image
             )
             response = BEDROCK_CLIENT.invoke_model(
                 modelId=model_id,
@@ -342,26 +372,59 @@ def _lambda_handler(
             gas_or_electric = parse_response(result.get("content", [])[0]["text"], tag="measures")
             LOGGER.info(f"Meter type is: {meter_type} and it measures {gas_or_electric}")
             if meter_type == "DIGITAL":
+                # download few shot images
+                digital_few_shot_filenames = []
+                digital_few_shot_images = []
+                bucket = S3.Bucket(S3_BUCKET)
+                for obj in bucket.objects.filter(Prefix="example_pictures/digital_meters/"):
+                    if not obj.key.endswith("/"):
+                        local_fs_file_path = f"/tmp/{obj.key.split('/')[-1]}"
+                        S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
+                        LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
+                        digital_few_shot_images.append(local_fs_file_path)
+                        digital_few_shot_filenames.append(obj.key.split("/")[-1])
                 reading = handle_digital_meter(
                     image,
-                    few_shot_images,
-                    few_shot_filenames,
+                    digital_few_shot_images,
+                    digital_few_shot_filenames,
                     model_id,
                     body,
                 )
             elif meter_type == "DIALS":
-                reading = handle_analog_meter(
+                # download few shot images
+                dials_few_shot_filenames = []
+                dials_few_shot_images = []
+                bucket = S3.Bucket(S3_BUCKET)
+                for obj in bucket.objects.filter(Prefix="example_pictures/dials_meters/"):
+                    if not obj.key.endswith("/"):
+                        local_fs_file_path = f"/tmp/{obj.key.split('/')[-1]}"
+                        S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
+                        LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
+                        dials_few_shot_images.append(local_fs_file_path)
+                        dials_few_shot_filenames.append(obj.key.split("/")[-1])
+                reading = handle_dials_meter(
                     image,
-                    few_shot_images,
-                    few_shot_filenames,
+                    dials_few_shot_images,
+                    dials_few_shot_filenames,
                     model_id,
                     body,
                 )
             else:  # meter_type == "ANALOG":
+                # download few shot images
+                analog_few_shot_filenames = []
+                analog_few_shot_images = []
+                bucket = S3.Bucket(S3_BUCKET)
+                for obj in bucket.objects.filter(Prefix="example_pictures/analog_meters/"):
+                    if not obj.key.endswith("/"):
+                        local_fs_file_path = f"/tmp/{obj.key.split('/')[-1]}"
+                        S3_CLIENT.download_file(S3_BUCKET, obj.key, local_fs_file_path)
+                        LOGGER.info(f"Downloaded {obj.key} to {local_fs_file_path}")
+                        analog_few_shot_images.append(local_fs_file_path)
+                        analog_few_shot_filenames.append(obj.key.split("/")[-1])
                 reading = handle_analog_meter(
                     image,
-                    few_shot_images,
-                    few_shot_filenames,
+                    analog_few_shot_images,
+                    analog_few_shot_filenames,
                     model_id,
                     body,
                 )
