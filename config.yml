@@ -27,8 +27,8 @@ streamlit:
   # https://w.amazon.com/bin/view/AmazonPrefixListLookup for Prefix lists
   ecs_memory: 2048               # Memory of the ECS instance (Mb)
   ecs_cpu: 1024                  # CPU of ECS instance
-  cover_image_url: "https://d1.awsstatic.com/AWS-ImgHeader_Amazon-Kendra%20(1).b1032a8675c305031dcbde588933d212ee021ac5.png"  # custom cover image on app pages
-  cover_image_login_url: "https://d1.awsstatic.com/AWS-ImgHeader_Amazon-Kendra%20(1).b1032a8675c305031dcbde588933d212ee021ac5.png"  # default cover image on login page
+  cover_image_url: "app/static/centrica_cover_image.jpg"  # custom cover image on app pages
+  cover_image_login_url: "app/static/centrica_cover_image.jpg"  # default cover image on login page
   assistant_avatar: "https://d1.awsstatic.com/products/bedrock/icon_64_amazonbedrock.302e08f0c3cd2a11d37eb3d77cb894bc5ceff8e4.png"  # avatar of the chatbot (either URL or "assistant")
 
 bedrock:

@@ -53,8 +53,8 @@ COVER_IMAGE = (
     else os.environ.get("COVER_IMAGE_LOGIN_URL")
 )
 
-TITLE = "Centrica Emails"
-DESCRIPTION = "Generate Email Response to Customer Emails"
+TITLE = ""
+DESCRIPTION = ""
 PAGE_TITLE = "Centrica Emails"
 PAGE_ICON = ":email:"
 # page config
@@ -63,9 +63,7 @@ st.set_page_config(
     page_icon=PAGE_ICON,
     layout="centered",
     initial_sidebar_state=(
-        "expanded"
-        if "authenticated" in st.session_state and st.session_state["authenticated"]
-        else "collapsed"
+        "expanded" if "authenticated" in st.session_state and st.session_state["authenticated"] else "collapsed"
     ),
 )
 
@@ -164,24 +162,18 @@ def run_login() -> None:
         authenticate.sign_in(st.session_state["username"], st.session_state["password"])
 
         # check authentication
-        if not st.session_state["authenticated"] and st.session_state[
-            "challenge"
-        ] not in [
+        if not st.session_state["authenticated"] and st.session_state["challenge"] not in [
             "NEW_PASSWORD_REQUIRED",
             "MFA_SETUP",
             "SOFTWARE_TOKEN_MFA",
         ]:
-            st.session_state["error_message"] = (
-                "Username or password are wrong. Please try again."
-            )
+            st.session_state["error_message"] = "Username or password are wrong. Please try again."
         else:
             st.session_state.pop("error_message", None)
 
     # ask to enter credentials
     else:
-        st.session_state["error_message"] = (
-            "Please enter a username and a password first."
-        )
+        st.session_state["error_message"] = "Please enter a username and a password first."
 
 
 def reset_password() -> None:
@@ -191,16 +183,9 @@ def reset_password() -> None:
     LOGGER.log(logging.DEBUG, ("Inside reset_password()"))
 
     if st.session_state["challenge"] == "NEW_PASSWORD_REQUIRED":
-        if (st.session_state["new_password"] != "") & (
-            st.session_state["new_password_repeat"] != ""
-        ):
-            if (
-                st.session_state["new_password"]
-                == st.session_state["new_password_repeat"]
-            ):
-                reset_success, message = authenticate.reset_password(
-                    st.session_state["new_password"]
-                )
+        if (st.session_state["new_password"] != "") & (st.session_state["new_password_repeat"] != ""):
+            if st.session_state["new_password"] == st.session_state["new_password_repeat"]:
+                reset_success, message = authenticate.reset_password(st.session_state["new_password"])
                 if not reset_success:
                     st.session_state["error_message"] = message
                 else:
@@ -219,9 +204,7 @@ def setup_mfa() -> None:
 
     if st.session_state["challenge"] == "MFA_SETUP":
         if st.session_state["mfa_verify_token"] != "":
-            token_valid, message = authenticate.verify_token(
-                st.session_state["mfa_verify_token"]
-            )
+            token_valid, message = authenticate.verify_token(st.session_state["mfa_verify_token"])
             if token_valid:
                 mfa_setup_success, message = authenticate.setup_mfa()
                 if not mfa_setup_success:
@@ -231,9 +214,7 @@ def setup_mfa() -> None:
             else:
                 st.session_state["error_message"] = message
         else:
-            st.session_state["error_message"] = (
-                "Please enter a code from your MFA app first."
-            )
+            st.session_state["error_message"] = "Please enter a code from your MFA app first."
 
 
 def sign_in_with_token() -> None:
@@ -244,17 +225,13 @@ def sign_in_with_token() -> None:
 
     if st.session_state["challenge"] == "SOFTWARE_TOKEN_MFA":
         if st.session_state["mfa_token"] != "":
-            success, message = authenticate.sign_in_with_token(
-                st.session_state["mfa_token"]
-            )
+            success, message = authenticate.sign_in_with_token(st.session_state["mfa_token"])
             if not success:
                 st.session_state["error_message"] = message
             else:
                 st.session_state.pop("error_message", None)
         else:
-            st.session_state["error_message"] = (
-                "Please enter a code from your MFA App first."
-            )
+            st.session_state["error_message"] = "Please enter a code from your MFA App first."
 
 
 #########################
@@ -294,9 +271,7 @@ elif st.session_state["challenge"] == "NEW_PASSWORD_REQUIRED":
 
 # page if user need to setup MFA
 elif st.session_state["challenge"] == "MFA_SETUP":
-    st.warning(
-        "Scan the QR code with an MFA application such as [Authy](https://authy.com/) to access the app."
-    )
+    st.warning("Scan the QR code with an MFA application such as [Authy](https://authy.com/) to access the app.")
 
     # generate QR code
     with st.spinner("Generating QR Code..."):
@@ -338,9 +313,7 @@ elif st.session_state["challenge"] == "SOFTWARE_TOKEN_MFA":
         )
 
         # verification button
-        mfa_submit_button = st.form_submit_button(
-            "Verify Token", on_click=sign_in_with_token
-        )
+        mfa_submit_button = st.form_submit_button("Verify Token", on_click=sign_in_with_token)
 
 # page if user is logged out
 else:

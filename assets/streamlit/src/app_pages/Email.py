@@ -29,7 +29,7 @@ sys.path.append(str(path.parent.parent.absolute()))
 import components.authenticate as authenticate  # noqa: E402
 from components.frontend import show_cover, show_footer  # noqa: E402
 from components.model_spec_utils import get_models_specs  # noqa: E402
-from components.session_utils import clear_results, run_genai_query  # noqa: E402
+from components.session_utils import run_genai_query  # noqa: E402
 from components.styling import set_page_styling  # noqa: E402
 
 LOGGER = logging.Logger("Email-Tab", level=logging.DEBUG)
@@ -47,8 +47,8 @@ S3 = boto3.resource("s3")
 COVER_IMAGE = os.environ.get("COVER_IMAGE_URL")
 ASSISTANT_AVATAR = os.environ.get("ASSISTANT_AVATAR_URL")
 
-TITLE = "Centrica Emails"
-DESCRIPTION = "Generate Email Response to Customer Emails"
+TITLE = ""
+DESCRIPTION = ""
 PAGE_TITLE = "Centrica Emails"
 PAGE_ICON = ":email:"
 
@@ -167,12 +167,12 @@ with st.sidebar:
 #      MAIN APP PAGE
 #########################
 
-email_text = ""
+customer_email_text = ""
 
 
 def update_email():
-    if email_text:
-        st.session_state["email"] = email_text
+    if customer_email_text:
+        st.session_state["email"] = customer_email_text
 
 
 with st.expander(":bulb: You are interacting with Generative AI enabled system. Expand to show instructions."):
@@ -182,49 +182,62 @@ with st.expander(":bulb: You are interacting with Generative AI enabled system. 
 - You can also find the received email thread from the customer below that.
 """
     )
+
+# UI tabs
+tab_email, tab_meter_images = st.tabs(
+    [
+        ":email: Email Draft",
+        ":frame_with_picture: Meter Images",
+    ]
+)
 if chosen_email is not None:
     # translating customer email to text
     body = bucket.Object(f"Example Emails/{chosen_email}.docx").get()["Body"].read()
     file_doc = io.BytesIO(body)
     document = docx.Document(docx=file_doc)
-    full_text = ""
-    for p in document.paragraphs:
-        full_text += p.text
-    # here goes the received customer email
-    st.session_state["email"] = full_text
-    with st.expander(":email: Customer email thread.", expanded=True):
-        email_text = st.text_area(
-            "customer_email",
-            key="customer_email",
-            height=500,
-            label_visibility="collapsed",
-            on_change=update_email(),
-            value=st.session_state["email"],
-        )
+    with tab_email:
+        full_text = ""
+        for p in document.paragraphs:
+            full_text += p.text
+        # here goes the received customer email
+        st.session_state["email"] = full_text
+        with st.expander(":email: Customer email thread.", expanded=True):
+            customer_email_text = st.text_area(
+                "customer_email",
+                key="customer_email",
+                height=500,
+                label_visibility="collapsed",
+                on_change=update_email(),
+                value=st.session_state["email"],
+            )
 
-    st.session_state["email"] = email_text
+        st.session_state["email"] = customer_email_text
 
-    # submit button
-    if st.button(":writing_hand: Generate email"):
-        run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
-    LOGGER.info(f"Email:{email_text}")
-    LOGGER.info(f"Session Email:{st.session_state['email']}")
+        # submit button
+        if st.button(":writing_hand: Generate email"):
+            run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
+        LOGGER.info(f"Email: {customer_email_text}")
+        LOGGER.info(f"Session Email: {st.session_state['email']}")
 
-    # here goes the proposed email response
+        # here goes the proposed email response
+        with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
+            if "llm_email" not in st.session_state or st.session_state["llm_email"] is None:
+                st.markdown("Please generate an email to populate this section.")
+                st.markdown("")
+            else:
+                LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
+                st.write(st.session_state["llm_email"])
+    with tab_meter_images:
+        has_pic_tags = any("pic:pic" in run.element.xml for paragraph in document.paragraphs for run in paragraph.runs)
 
-    with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
-        if "llm_email" not in st.session_state:
-            st.markdown("Please generate an email to populate this section.")
-            st.markdown("")
+        if not has_pic_tags:
+            st.write("No meter images found in the document.")
         else:
-            LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
-            st.write(st.session_state["llm_email"])
+            st.subheader("Meter Images")
+            st.write("Review the following meter images and their suggested meter reads:")
+            # TODO show images
+            # TODO show images and their suggested values
 
-# button to clear results and download PDF
-if st.session_state["llm_email"] is not None:
-    col1, col2 = st.columns([0.18, 0.22])
-    with col1:
-        st.button(":wastebasket: Clear results", on_click=clear_results)
 
 # footnote
 show_footer()
