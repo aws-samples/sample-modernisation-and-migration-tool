@@ -1,41 +1,56 @@
 """
-Copyright 2023 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Copyright 2024 Amazon.com, Inc. or its affiliates. All Rights Reserved.
 
 This is AWS Content subject to the terms of the Customer Agreement
 ----------------------------------------------------------------------
 File content:
-    Streamlit app: Email generation
+    Streamlit Frontend
 """
 
 #########################
 #    IMPORTS & LOGGER
 #########################
 
+import datetime
+import json
 import logging
 import os
 import sys
 from pathlib import Path
 
-import boto3
+import components.authenticate as authenticate
+import pandas as pd
 import streamlit as st
-from st_pages import hide_pages
-from streamlit_extras.switch_page_button import switch_page
+from components.constants import (
+    DEFAULT_ATTRIBUTES,
+    DEFAULT_DOCS,
+    DEFAULT_FEW_SHOTS,
+    DEFAULT_INSTRUCTIONS,
+    MAX_ATTRIBUTES,
+    MAX_CHARS_DESCRIPTION,
+    MAX_CHARS_FEW_SHOTS_INPUT,
+    MAX_CHARS_FEW_SHOTS_OUTPUT,
+    MAX_CHARS_NAME,
+    MAX_DOCS,
+    MAX_FEW_SHOTS,
+    MAX_INSTRUCTIONS,
+)
+from components.frontend import show_footer
+from components.model_spec_utils import get_models_specs
+from components.s3_utils import create_presigned_url
+from components.styling import set_page_styling
+from st_pages import add_indentation, show_pages_from_config
 
 path = Path(os.path.dirname(__file__))
 sys.path.append(str(path.parent.parent.absolute()))
 
-import components.authenticate as authenticate  # noqa: E402
-from components.frontend import show_cover, show_footer  # noqa: E402
-from components.model_spec_utils import get_models_specs  # noqa: E402
-from components.session_utils import clear_results, run_genai_query  # noqa: E402
-from components.styling import set_page_styling  # noqa: E402
-
-LOGGER = logging.Logger("Email-Tab", level=logging.DEBUG)
+LOGGER = logging.Logger("Streamlit", level=logging.DEBUG)
 HANDLER = logging.StreamHandler(sys.stdout)
 HANDLER.setFormatter(logging.Formatter("%(levelname)s | %(name)s | %(message)s"))
 LOGGER.addHandler(HANDLER)
-BUCKET_NAME = os.environ["BUCKET_NAME"]
-S3 = boto3.resource("s3")
+
+authenticate.set_st_state_vars()
+
 
 #########################
 #     COVER & CONFIG
@@ -44,11 +59,8 @@ S3 = boto3.resource("s3")
 # titles
 COVER_IMAGE = os.environ.get("COVER_IMAGE_URL")
 ASSISTANT_AVATAR = os.environ.get("ASSISTANT_AVATAR_URL")
-
-TITLE = "Centrica Emails"
-DESCRIPTION = "Generate Email Response to Customer Emails"
-PAGE_TITLE = "Centrica Emails"
-PAGE_ICON = ":email:"
+PAGE_TITLE = "Add Email Category"
+PAGE_ICON = ":sparkles:"
 
 # page config
 st.set_page_config(
@@ -56,147 +68,681 @@ st.set_page_config(
     page_icon=PAGE_ICON,
     layout="centered",
     initial_sidebar_state="expanded",
-)  # page width, form borders, message styling
+)
+
+# page width, form borders, message styling
 style_placeholder = st.empty()
 with style_placeholder:
     set_page_styling()
 
-# display cover immediately so that it does not pop in and out on every page refresh
+# display cover
 cover_placeholder = st.empty()
 with cover_placeholder:
-    show_cover(
-        title=TITLE,
-        description=DESCRIPTION,
-        image_url=COVER_IMAGE,
-        max_width="100%",
+    st.markdown(
+        f'<img src="{COVER_IMAGE}" width="100%" style="margin-left: auto; margin-right: auto; display: block;">',
+        unsafe_allow_html=True,
     )
 
 # custom page names in the sidebar
-hide_pages(["Home"])
+add_indentation()
+show_pages_from_config()
+
 
 #########################
-#  CHECK LOGIN (do not delete)
+#      CHECK LOGIN
 #########################
+
+# check authentication
+authenticate.set_st_state_vars()
 
 # switch to home page if not authenticated
-authenticate.set_st_state_vars()
-# st.session_state["authenticated"] = True
 if not st.session_state["authenticated"]:
-    switch_page("Home")
+    st.switch_page("Home.py")
+
 
 #########################
 #       CONSTANTS
 #########################
 
-# page name for caching
-PAGE_NAME = "email-creation"
-
-# LLM models
+#BEDROCK_MODEL_IDS = json.loads(os.environ.get("BEDROCK_MODEL_IDS"))
 MODELS_DISPLAYED, MODEL_SPECS = get_models_specs(sm_endpoints={}, path=path)
 
-#########################
-# SESSION STATE VARIABLES
-#########################
-
-# reset_session_state(page_name=PAGE_NAME)
-
-st.session_state.setdefault("ai_model", MODELS_DISPLAYED[MODELS_DISPLAYED.index("Bedrock: Claude 3 Sonnet")])
-
-LOGGER.log(logging.DEBUG, (f"ai_model selected: {st.session_state['ai_model']}"))
-
-st.session_state.setdefault("llm_email", None)
-st.session_state.setdefault("email", None)
-st.session_state.setdefault("generation_stats", None)
+RUN_EXTRACTION = False
 
 
 #########################
-#        SIDEBAR
+#     SESSION STATE
 #########################
 
-list_of_buckets = []
-bucket = S3.Bucket(BUCKET_NAME)
-for obj in bucket.objects.filter(Prefix="Example Emails/"):
-    if not obj.key.endswith("/"):
-        list_of_buckets.append(str(obj.key).split("/")[-1].rsplit(".", 1)[0])
+st.session_state.setdefault("authenticated", "False")
+st.session_state.setdefault("ai_model", MODELS_DISPLAYED[0])
+st.session_state.setdefault("parsed_response", [])
+st.session_state.setdefault("raw_response", [])
+st.session_state.setdefault("texts", [])
+st.session_state.setdefault("num_docs", DEFAULT_DOCS)
+st.session_state.setdefault("num_attributes", DEFAULT_ATTRIBUTES)
+st.session_state.setdefault("num_few_shots", DEFAULT_FEW_SHOTS)
+st.session_state.setdefault("num_instructions", DEFAULT_INSTRUCTIONS)
+st.session_state.setdefault("docs_uploader_key", 0)
+st.session_state.setdefault("instructions_uploader_key", 0)
+st.session_state.setdefault("attributes_uploader_key", 0)
+st.session_state.setdefault("few_shots_uploader_key", 0)
+
+
+#########################
+#    HELPER FUNCTIONS
+#########################
+
+
+def clear_results() -> None:
+    """
+    Clear results
+    """
+    st.session_state["parsed_response"] = []
+    st.session_state["raw_response"] = []
+    st.session_state["docs"] = []
+    st.session_state["attributes"] = []
+    st.session_state["few_shots"] = []
+    st.session_state["instructions"] = []
+    st.session_state["num_attributes"] = DEFAULT_ATTRIBUTES
+    st.session_state["num_instructions"] = DEFAULT_INSTRUCTIONS
+    st.session_state["num_docs"] = DEFAULT_DOCS
+    st.session_state["num_few_shots"] = DEFAULT_FEW_SHOTS
+    st.session_state["docs_uploader_key"] += 1
+    st.session_state["attributes_uploader_key"] += 1
+    st.session_state["few_shots_uploader_key"] += 1
+    for i in range(MAX_DOCS):
+        if f"document_{i}" in st.session_state:
+            st.session_state[f"document_{i}"] = ""
+    for i in range(MAX_ATTRIBUTES):
+        if f"name_{i}" in st.session_state:
+            st.session_state[f"name_{i}"] = ""
+        if f"description_{i}" in st.session_state:
+            st.session_state[f"description_{i}"] = ""
+    LOGGER.info(("Clearing results"))
+
+
+def show_attribute_fields(idx: int) -> None:
+    """
+    Show input fields for entity description
+    """
+    col1, col2, col3 = st.columns([0.25, 0.75, 0.15])
+
+    example_names = ["Person", "English", "Sentiment"]
+    example_placeholders = [
+        "Name of any person who is mentioned in the document",
+        "Whether the document is written in English",
+        "Overall sentiment of the text between 0 and 1",
+    ]
+
+    with col1:
+        name = st.text_area(
+            placeholder=example_names[idx % len(example_names)],
+            label="Name:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"name_{idx}",
+            height=30,
+            max_chars=MAX_CHARS_NAME,
+        )
+    with col2:
+        description = st.text_area(
+            placeholder=example_placeholders[idx % len(example_placeholders)],
+            label="Description:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"description_{idx}",
+            height=30,
+            max_chars=MAX_CHARS_DESCRIPTION,
+        )
+
+    with col3:
+        required = st.toggle(label="Required",
+            value=False,
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"required_{idx}")
+
+    return {
+        "name": name,
+        "description": description,
+        "required": required,
+    }
+
+
+def fill_attribute_fields(idx: int) -> None:
+    """
+    Fill input fields for entity description
+    """
+    col1, col2, col3 = st.columns([0.25, 0.75,0.15])
+
+    with col1:
+        name = st.text_area(
+            label="Name:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"name_{idx}",
+            height=25,
+            max_chars=MAX_CHARS_NAME,
+            value=st.session_state["attributes"][idx]["name"],
+        )
+    with col2:
+        description = st.text_area(
+            label="Description:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"description_{idx}",
+            height=25,
+            max_chars=MAX_CHARS_DESCRIPTION,
+            value=st.session_state["attributes"][idx]["description"],
+        )
+
+    with col3:
+        required = st.toggle(label="Required",
+            value=False,
+            label_visibility="visible",
+            key=f"required_{idx}")
+
+    return {
+        "name": name,
+        "description": description,
+        "required": required,
+    }
+
+def show_instruction_fields(idx: int) -> None:
+    """
+    Show input fields for few shots
+    """
+
+    col1, col2 = st.columns([0.1, 0.75])
+    with col1:
+        st.write("##")
+        st.write(f"Instruction {idx+1}.")
+
+    with col2:
+        instructions = st.text_area(
+            label="Instructions:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"instructions_{idx}",
+            height=120,
+            max_chars=MAX_CHARS_FEW_SHOTS_OUTPUT,
+        )
+
+    return {
+         "instructions": instructions,
+    }
+
+def fill_instruction_fields(idx:int) -> None:
+    """
+    Fill input fields for few shots
+    """
+    col1, col2 = st.columns([0.1, 0.75])
+
+    with col1:
+        st.write("##")
+        st.write(f"Instruction {idx+1}.")
+
+    with col2:
+        instructions = st.text_area(
+            label="Output:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"instructions_{idx}",
+            height=120,
+            max_chars=MAX_CHARS_FEW_SHOTS_OUTPUT,
+            value=json.dumps(st.session_state["instructions"][idx]["instructions"], indent=4),
+        )
+
+    return {
+        "instructions": instructions,
+    }
+
+def show_few_shots_fields(idx: int) -> None:
+    """
+    Show input fields for few shots
+    """
+
+    col1, col2 = st.columns([0.5, 0.5])
+    _exemplar_output = """{
+    "Attribute_1": "The correct value of Attribute_1",
+    "Attribute_2": "The correct value of Attribute_2",
+}"""
+
+    with col1:
+        few_shots_input = st.text_area(
+            placeholder="Exemplar Input",
+            label="Input:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"few_shots_input_{idx}",
+            height=120,
+            max_chars=MAX_CHARS_FEW_SHOTS_INPUT,
+        )
+    with col2:
+        few_shots_output = st.text_area(
+            placeholder=_exemplar_output,
+            label="Output:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"few_shots_output_{idx}",
+            height=120,
+            max_chars=MAX_CHARS_FEW_SHOTS_OUTPUT,
+        )
+
+    return {
+        "input": few_shots_input,
+        "output": few_shots_output,
+    }
+
+
+def fill_few_shots_fields(idx: int) -> None:
+    """
+    Fill input fields for few shots
+    """
+    col1, col2 = st.columns([0.5, 0.5])
+
+    with col1:
+        few_shots_input = st.text_area(
+            label="Input:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"few_shots_input_{idx}",
+            height=120,
+            max_chars=MAX_CHARS_FEW_SHOTS_INPUT,
+            value=json.dumps(st.session_state["few_shots"][idx]["input"], indent=4),
+        )
+    with col2:
+        few_shots_output = st.text_area(
+            label="Output:",
+            label_visibility="collapsed" if idx != 0 else "visible",
+            key=f"few_shots_output_{idx}",
+            height=120,
+            max_chars=MAX_CHARS_FEW_SHOTS_OUTPUT,
+            value=json.dumps(st.session_state["few_shots"][idx]["output"], indent=4),
+        )
+
+    return {
+        "input": few_shots_input,
+        "output": few_shots_output,
+    }
+
+
+def process_response(parsed_response: list, wide=True) -> dict:
+    """
+    Process JSON file returned by Tabulate
+    """
+    output_dict = {}
+
+    for idx, dict in enumerate(parsed_response):
+        for key in dict:
+            if isinstance(dict[key], list):
+                dict[key] = str(dict[key])
+        output_dict[idx] = dict
+
+    input_dict = output_dict.copy()
+    output_dict = {}
+
+    if wide:
+        for key in input_dict:
+            output_dict[f"doc_{key+1}"] = input_dict[key]
+
+    else:
+        docs = [idx + 1 for idx in list(input_dict.keys())]
+        output_dict["_doc"] = docs
+
+        attributes = set()
+        for v in input_dict.values():
+            attributes.update(v.keys())
+
+        for attr in sorted(attributes):
+            output_dict[attr] = []
+
+        for doc_idx in docs:
+            for attr in attributes:
+                value = input_dict[doc_idx - 1].get(attr)
+                output_dict[attr].append(value)
+
+    return output_dict
+
+
+#########################
+#       SIDEBAR
+#########################
+
 # sidebar
 with st.sidebar:
-    # answer generation
-    ai_model = st.selectbox(
+    st.header("Settings")
+    st.subheader("Information Extraction")
+    st.selectbox(
+        label="Parsing algorithm:",
+        options=["Amazon Textract"],
+        key="parsing_mode",
+    )
+    st.selectbox(
         label="Language model:",
         options=MODELS_DISPLAYED,
         key="ai_model",
-        help="The app provides flexibility to choose a large language model.",
     )
-    temperature = st.slider(
+    st.slider(
         label="Temperature:",
         value=MODEL_SPECS[st.session_state["ai_model"]]["TEMPERATURE_DEFAULT"],
         min_value=0.0,
         max_value=1.0,
         key="temperature",
     )
-    doc_length = st.slider(
-        label="Max email length:",
-        value=1000,
-        min_value=100,
-        max_value=8191,
-        key="output_length",
+    st.markdown("")
+    st.subheader("Additional Inputs")
+    st.checkbox(
+        label="Enable advanced mode",
+        key="advanced_mode",
+        help="Allows adding document-level instructions and few-shot examples to improve extraction accuracy",
+    )
+    st.markdown("")
+    st.subheader("Output Format")
+    st.radio(
+        label="Table format:",
+        options=["Long", "Wide"],
+        key="table_format",
     )
 
-    with st.expander("Read more"):
+    with st.expander(":question: Read more"):
         st.markdown(
-            """
-- **Email**: The required email type to generate emails for.
-- **Language model**: which foundation model is used to generate the answer. Various models may have different accuracy and answer latency.
+            """- **Language model**: which foundation model is used to analyze the document. Various models may have different accuracy and answer latency.
 - **Temperature**: temperature controls model creativity. Higher values results in more creative answers, while lower values make them more deterministic.
-- **Max email length**: maximum number of characters in the generated email. Longer outputs may require more time to be generated.
-"""  # noqa: E501
+- **Advanced mode**: allows providing optional document-level instructions and few-shot examples as inputs.
+- **Table format**: the format of the output table. Long format shows attributes as columns and documents as rows."""  # noqa: E501
         )
 
-#########################
-#      MAIN APP PAGE
-#########################
-
-
+# info banner
 with st.expander(":bulb: You are interacting with Generative AI enabled system. Expand to show instructions."):
     st.markdown(
-        """- This page allows you to generate response emails.
-- In the section below, you can edit a suggested email response generated by an LLM.
-- You can also find the received email thread from the customer below that.
+        """- This app extracts custom attributes from your documents using LLMs
+- Please specify extraction parameters and provide the inputs
+- Upload your docs or insert texts on the **"Add Docs"** tab
+- Describe attributes to be extracted on the **"Describe Attributes"** tab
+- Optionally, provide additional instructions in **Instructions (optional)** tab (if enabled)
+- Optionally, provide few shot examples in **Few Shots (optional)** tab (if enabled)
+- Select the LLM and the output format using the left sidebar
+- Press **"Extract attributes"** once you have entered all input data
 """
     )
-if st.session_state["email"] is not None:
-    # submit button
-    if st.button(":writing_hand: Generate email"):
-        run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
 
-    # translating customer email to text
-    with st.expander(":email: Customer email thread.", expanded=True):
-        email_text = st.text_area(
-            "customer_email",
-            key="customer_email",
-            height=500,
-            label_visibility="collapsed",
-            value="",
+
+#########################
+#       MAIN PAGE
+#########################
+
+# tab layout
+tabs = [
+    ":scroll: **1. Add Category**",
+    ":sparkles: **2.Add Attributes**",
+    ":heavy_plus_sign: **3. Instructions**",
+    ":books: **4. Examples (optional)**",
+]
+if st.session_state["advanced_mode"]:
+    tab_docs, tab_attributes, tab_instructions, tab_few_shots = st.tabs(tabs)
+else:
+    tab_docs, tab_attributes, tab_instructions, tab_few_shots = st.tabs(tabs)
+
+# documents
+with tab_docs:
+    new_category = st.text_input(
+        label="Please provide the name of the email category.",
+        label_visibility="visible",
+        key="category_input_type",
+        placeholder="Meter Reading",
+    )
+    st.session_state["docs"] = new_category
+
+    LOGGER.info(f"Category: {st.session_state['docs']}")
+
+# attributes
+with tab_attributes:
+    st.radio(
+        label="Please provide the attributes to be extracted, including name and description (e.g. explanation, possible values, examples).",  # noqa: E501
+        label_visibility="visible",
+        key="attributes_input_type",
+        options=["Upload attributes", "Enter attributes manually"],
+        index=1,
+    )
+    if st.session_state["attributes_input_type"] == "Upload attributes":
+        st.markdown(
+            "Note: the attributes must be formatted as JSON list and contain three fields: **name**, **description** and **required**"  # noqa: E501
         )
+        attributes = st.file_uploader(
+            label="Upload your attributes:",
+            accept_multiple_files=False,
+            key=f"attributes_{st.session_state['attributes_uploader_key']}",
+            type=["json"],
+        )
+        attributes_placeholder = st.empty()
+        if attributes is not None:
+            with attributes_placeholder.container():
+                st.session_state["attributes"] = json.load(attributes)
+                st.session_state["num_attributes"] = len(st.session_state["attributes"])
+                for idx in range(st.session_state["num_attributes"]):
+                    entity_dict = fill_attribute_fields(idx)
+    else:
+        attributes_placeholder = st.empty()
+        col_add, col_remove, _ = st.columns([0.11, 0.12, 0.70])
+        with col_add:
+            if st.button(
+                ":heavy_plus_sign: Add",
+                key="add_attribute",
+                disabled=st.session_state["num_attributes"] == MAX_ATTRIBUTES,
+                use_container_width=True,
+            ):
+                st.session_state["num_attributes"] += 1
+        with col_remove:
+            if st.button(
+                ":heavy_minus_sign: Remove",
+                key="remove_attribute",
+                disabled=st.session_state["num_attributes"] == 1,
+                use_container_width=True,
+            ):
+                st.session_state["num_attributes"] = max(1, st.session_state["num_attributes"] - 1)
+        with attributes_placeholder.container():
+            st.session_state["attributes"] = []
+            for idx in range(st.session_state["num_attributes"]):
+                entity_dict = show_attribute_fields(idx)
+                if entity_dict["name"].strip() and entity_dict["description"].strip():
+                    st.session_state["attributes"].append(entity_dict)
+    LOGGER.info(f"Attributes: {st.session_state['attributes']}")
 
-    st.session_state["email"] = email_text
-    print(st.session_state["email"], email_text)
+# instructions
+#if st.session_state["advanced_mode"]:
+with tab_instructions:
+    st.radio(
+        label="Please provide email generation instructions, including any rules or logic to adhere to).",  # noqa: E501
+        label_visibility="visible",
+        key="instructions_input_type",
+        options=["Upload instructions", "Enter instructions manually"],
+        index=1,
+    )
+    if st.session_state["instructions_input_type"] == "Upload instructions":
+        st.markdown(
+            "Note: the instructions must be formatted as JSON list and contain one field: **instructions**"  # noqa: E501
+        )
+        instructions = st.file_uploader(
+            label="Upload your instructions:",
+            accept_multiple_files=False,
+            key=f"instructions_{st.session_state['instructions_uploader_key']}",
+            type=["json"],
+        )
+        instructions_placeholder = st.empty()
+        if instructions is not None:
+            with instructions_placeholder.container():
+                st.session_state["instructions"] = json.load(instructions)
+                st.session_state["num_instructions"] = len(st.session_state["instructions"])
+                for idx in range(st.session_state["num_instructions"]):
+                    entity_dict = fill_instruction_fields(idx)
+    else:
+        instructions_placeholder = st.empty()
+        col_add, col_remove, _ = st.columns([0.11, 0.12, 0.70])
+        with col_add:
+            if st.button(
+                ":heavy_plus_sign: Add",
+                key="add_instructions",
+                disabled=st.session_state["num_instructions"] == MAX_INSTRUCTIONS,
+                use_container_width=True,
+            ):
+                st.session_state["num_instructions"] += 1
+        with col_remove:
+            if st.button(
+                ":heavy_minus_sign: Remove",
+                key="remove_instructions",
+                disabled=st.session_state["num_instructions"] == 1,
+                use_container_width=True,
+            ):
+                st.session_state["num_instructions"] = max(1, st.session_state["num_instructions"] - 1)
+        with instructions_placeholder.container():
+            st.session_state["instructions"] = []
+            for idx in range(st.session_state["num_instructions"]):
+                entity_dict = show_instruction_fields(idx)
+                if entity_dict["instructions"].strip():
+                    st.session_state["instructions"].append(entity_dict)
+    LOGGER.info(f"instructions: {st.session_state['instructions']}")
+#else:
+    #st.session_state["instructions"] = ""
 
-    # here goes the proposed email response
+# examples
+#if st.session_state["advanced_mode"]:
+with tab_few_shots:
+    st.radio(
+        label="Please provide few-shot examples",  # noqa: E501
+        label_visibility="visible",
+        key="few_shots_input_type",
+        options=["Upload few shots", "Enter few shots manually"],
+        index=1,
+    )
+    if st.session_state["few_shots_input_type"] == "Upload few shots":
+        st.markdown(
+            (
+                "Note: examples must be formatted as JSON list and contain two fields: **input** and **output**."  # noqa: E501
+                "\n\n**output** must be a dictionary with the same key as the attributes you want to extract."  # noqa: E501
+            )
+        )
+        few_shots = st.file_uploader(
+            label="Upload your examples:",
+            accept_multiple_files=False,
+            key=f"few_shots_{st.session_state['few_shots_uploader_key']}",
+            type=["json"],
+        )
+        few_shots_placeholder = st.empty()
+        if few_shots is not None:
+            with few_shots_placeholder.container():
+                st.session_state["few_shots"] = json.load(few_shots)
+                st.session_state["num_few_shots"] = len(st.session_state["few_shots"])
+                for idx in range(st.session_state["num_few_shots"]):
+                    entity_dict = fill_few_shots_fields(idx)
+    else:
+        few_shots_placeholder = st.empty()
+        col_add, col_remove, _ = st.columns([0.11, 0.12, 0.70])
+        with col_add:
+            if st.button(
+                ":heavy_plus_sign: Add",
+                key="add_few_shots",
+                disabled=st.session_state["num_few_shots"] == MAX_FEW_SHOTS,
+                use_container_width=True,
+            ):
+                st.session_state["num_few_shots"] += 1
+        with col_remove:
+            if st.button(
+                ":heavy_minus_sign: Remove",
+                key="remove_few_shots",
+                disabled=st.session_state["num_few_shots"] == 0,
+                use_container_width=True,
+            ):
+                st.session_state["num_few_shots"] = max(0, st.session_state["num_few_shots"] - 1)
 
-    with st.expander(":pencil: Customize the generated email response by the LLM.", expanded=True):
-        if "llm_email" not in st.session_state:
-            st.markdown("Please generate an email to populate this section.")
+        with few_shots_placeholder.container():
+            st.session_state["few_shots"] = []
+            for idx in range(st.session_state["num_few_shots"]):
+                entity_dict = show_few_shots_fields(idx)
+                if entity_dict["input"].strip() and entity_dict["output"].strip():
+                    st.session_state["few_shots"].append(entity_dict)
+    LOGGER.info(f"Few shots: {st.session_state['few_shots']}")
+
+
+# action buttons
+st.markdown("")
+col1, col2, col3 = st.columns([0.20, 0.60, 0.20])
+with col1:
+    submit_disabled = not any(st.session_state["docs"]) or not any(st.session_state["attributes"])
+    if st.button(":rocket: Submit Category", disabled=submit_disabled, use_container_width=True):
+        RUN_EXTRACTION = True
+with col3:
+    clear_disabled = not any(st.session_state["docs"]) and not st.session_state["parsed_response"]
+    for i in range(MAX_ATTRIBUTES):
+        if (f"name_{i}" in st.session_state and f"description_{i}" in st.session_state) and (
+            st.session_state[f"name_{i}"] or st.session_state[f"description_{i}"]
+        ):
+            clear_disabled = False
+            break
+    st.button(":wastebasket: Clear results", on_click=clear_results, disabled=clear_disabled, use_container_width=True)
+
+# show work in progress
+if RUN_EXTRACTION:
+    LOGGER.info("State")
+    for k, v in dict(st.session_state).items():
+        LOGGER.info(f"{k}={v}")
+    #run_extraction()
+
+# show model response
+if st.session_state.get("parsed_response"):
+    st.markdown("")
+    with st.chat_message(name="assistant", avatar=ASSISTANT_AVATAR):
+        if st.session_state["parsed_response"]:
+            # table with attributes
+            st.markdown("Here are the extracted attributes:")
+            answer = process_response(
+                st.session_state["parsed_response"], wide=st.session_state["table_format"] == "Wide"
+            )
+            st.dataframe(
+                answer,
+                hide_index=st.session_state["table_format"] != "Wide",
+                use_container_width=False,
+                width=850,
+                column_config={"_index": "Feature"} if st.session_state["table_format"] == "Wide" else {},
+            )
+
+            # download buttons
+            file_name = f"tabulate-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}"
+            col1, col2, col3 = st.columns([0.125, 0.125, 0.75])
+            with col1:
+                st.download_button(
+                    label=":arrow_down: JSON",
+                    data=json.dumps(answer),
+                    mime="application/json",
+                    file_name=f"{file_name}.json",
+                    use_container_width=True,
+                )
+            with col2:
+                st.download_button(
+                    label=":arrow_down: CSV",
+                    data=pd.DataFrame(answer).to_csv(index=True).encode("utf-8"),
+                    mime="text/csv",
+                    file_name=f"{file_name}.csv",
+                    use_container_width=True,
+                )
+
+# show LLM responses
+if st.session_state.get("raw_response"):
+    with st.expander(":mag: Show full results"):
+        for idx, (response, raw_response) in enumerate(
+            zip(st.session_state["parsed_response"], st.session_state["raw_response"])
+        ):
+            file_name = response.get("_file_name", "")
+            processed_name = file_name.rsplit(".", 1)[0] + ".txt"
+            url_original = create_presigned_url(f"s3://{os.environ.get('BUCKET_NAME')}/originals/{file_name}")
+            url_processed = create_presigned_url(f"s3://{os.environ.get('BUCKET_NAME')}/processed/{processed_name}")
+
+            st.markdown(f"##### {idx+1}. {file_name}")
+            st.markdown("**Document**")
+            st.markdown(
+                f"""
+- [Original document]({url_original})
+- [Processed document]({url_processed})"""
+            )
             st.markdown("")
-        else:
-            LOGGER.info(f"llm email reply: {st.session_state['llm_email']}")
-            st.write(st.session_state["llm_email"])
-
-# button to clear results and download PDF
-if st.session_state["llm_email"] is not None:
-    col1, col2 = st.columns([0.18, 0.22])
-    with col1:
-        st.button(":wastebasket: Clear results", on_click=clear_results)
+            st.markdown("**Explanation**")
+            st.warning(raw_response.split("<thinking>", 1)[-1].split("</thinking>", 1)[0])
+            st.markdown("")
+            st.markdown("**JSON output**")
+            st.code(raw_response.split("<json>", 1)[-1].split("</json>", 1)[0], language="json")
+            if idx < len(st.session_state["parsed_response"]) - 1:
+                st.markdown("---")
 
 # footnote
 show_footer()
