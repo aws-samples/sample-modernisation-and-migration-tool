@@ -456,7 +456,6 @@ def _lambda_handler(
     # extracted attributes
     json_dec = CustomJsonDecoder()
     extracted_att_dict = json_dec.decode(parse_json_string(llm_response_att["text"]))
-    #  = json.loads(, object_hook=convert_types)
     LOGGER.info(f"Extracted attributes: {extracted_att_dict}")
 
     # complete system checks
