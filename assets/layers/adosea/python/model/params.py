@@ -97,7 +97,7 @@ class ModelSpecificParams:
 Action = Enum("Action", ["RAG", "SUMMARY"])
 
 
-def load_model_params(action: Action, model_id: str, model_params_table, logger):
+def load_model_params(action: Action, model_id: str, logger):
     """
     Load the model parameters from dynamo db table.
 
@@ -107,9 +107,6 @@ def load_model_params(action: Action, model_id: str, model_params_table, logger)
         Used to retrieve the Possible values: chat, qa, rag, summary
     model_id : str
         model_id. Examples: ai21.j2-grande-instruct
-    model_params_table : dynamodb.Table
-        DynamoDB table with model parameters. Primary keys are: model_id (partition key), action (sort key).
-        Cf init_model_params lambda function for table definition with default values
     logger : logging.Logger
         logger
     Returns

@@ -87,8 +87,6 @@ input_prefix = "inputs"
 #         CLIENTS
 #########################
 
-dynamodb = boto3.resource("dynamodb")
-MODEL_PARAMS_TABLE = dynamodb.Table(os.environ["MODEL_PARAMS_TABLE_NAME"])
 BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
 
 TEXTRACT_CLIENT = boto3.client("textract", region_name=BEDROCK_REGION)
@@ -291,7 +289,6 @@ def _lambda_handler(
     fixed_params = load_model_params(
         action=Action.RAG,
         model_id=model_id,
-        model_params_table=MODEL_PARAMS_TABLE,
         logger=LOGGER,
     )
 

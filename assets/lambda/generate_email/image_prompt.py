@@ -36,6 +36,22 @@ dials_readings = {
     "dial_meter_3.png": "15649",
 }
 
+DIALS_SYSTEM_PROMPT = """You are an expert in reading dials meters.
+
+A gas dial meter has 4 or more dials, while an electricity dial meter has 5 or more dials.
+Each dial turns to point to a number between 0 and 9.
+Each dial on their meter will turn in the opposite direction to the ones next to it.
+Some dial meters start with a clockwise dial and some start with an anticlockwise dial - check the direction of their dials before you read them.
+To read the meter:
+Read the first dials from left to right - ignore the large dials or red dials or dials marked 1/10.
+If the pointer is between two numbers, write down the lower number - if it's between 9 and 0, write down 9.
+
+If it's a gas dial meter - and the pointer is directly over a number, write down that number.
+
+If it's an electricity dial meter - and the pointer is directly over a number, write down that number and underline it.
+If you've underlined a number, check the next dial to the right. If the pointer on that dial is between 9 and 0, reduce the number you've underlined by 1. For example, if you originally wrote down 5, change it to 4.
+"""
+
 
 def get_base64_encoded_image(image_path):
     with open(image_path, "rb") as image_file:
@@ -452,7 +468,10 @@ def create_dials_image_read_message_list(
     query_image,
     file_names,
 ):
-    final_message = "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else."
+    final_message = (
+        DIALS_SYSTEM_PROMPT
+        + "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else."
+    )
     query_content = create_query_message_content(query_image, final_message)
 
     return [
@@ -495,7 +514,8 @@ def create_dials_image_read_message_list(
                 },
                 {
                     "type": "text",
-                    "text": "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
+                    "text": DIALS_SYSTEM_PROMPT
+                    + "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
                 },
             ],
         },
@@ -521,7 +541,8 @@ def create_dials_image_read_message_list(
                 },
                 {
                     "type": "text",
-                    "text": "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
+                    "text": DIALS_SYSTEM_PROMPT
+                    + "What is the meter reading in the image? Return the answer within <reading>meter reading</reading>. Do not say anything else.",
                 },
             ],
         },
