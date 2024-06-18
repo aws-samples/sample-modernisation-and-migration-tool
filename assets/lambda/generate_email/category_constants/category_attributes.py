@@ -67,22 +67,18 @@ REQUIRED_ATTRIBUTES_DICT = {
 }
 
 RESPONSE_INSTRUCTIONS_DICT = {
-    "Meter Reading": """1. If all the required attributes have are present in the extracted attributes or the customer email: 
+    "Meter Reading": """1. If all the required attributes are present in the extracted attributes or the customer email:
 Respond with a positive email that their meter read details have been noted in our database. Mention if the meter read was entered for gas or electricity.
-Also add to the end of the email;
-Just to let you know, it's really easy to use our other channels to submit your meter readings. You can submit your meter readings via:
-Your Online Account
-British Gas Energy App
-Meter Read Telephone Line: 0330 054 5340
-If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us
 
 2. If some of the required attributes are missing in the extracted attributes or the customer email:
-Respond with a negative email confirming their meter reading has not been updated in our database and ask them to confirm the missing attributes. Also add to the end of the email;
+Respond with a negative email confirming their meter reading has not been updated in our database and ask them to confirm the missing attributes. 
+
+3. Always add this to the end of the email:
 Just to let you know, it's really easy to use our other channels to submit your meter readings. You can submit your meter readings via:
 Your Online Account
 British Gas Energy App
 Meter Read Telephone Line: 0330 054 5340
-If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm.Chat to us""",
+If you need to chat to us in the meantime, the quickest and easiest way to get through is on live chat, where you can find us Monday to Friday, 8am to 8pm Saturday 9am to 5pm. Chat to us""",
     "Switch Home": """1. If the Moving Out Date or Moving In Date in the extracted attributes is after the date the email date or the Moving Out Date is in the future:
 Ask the customer to initiate the home move process after they have moved into their new address. Inform them that it is quicker to go through the move-in journey on their online account at https://www.britishgas.co.uk/identity/
 

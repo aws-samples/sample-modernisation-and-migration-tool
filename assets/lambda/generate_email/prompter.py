@@ -125,7 +125,8 @@ def create_email_generation_prompt(email_type: str) -> PromptTemplate:
 
 There are required attributes and extracted attributes that may be present in the email or the extracted attributes.
 The attributes may not be explicitly labeled in the email. You will need to identify them based on the context and content of the email.
-The required attributes will be provided in XML tags of required_attributes. The extracted attributes will be provided in XML tags of extracted_attributes.
+The list of required attributes will be provided in XML tags of required_attributes. The list of extracted attributes will be provided in XML tags of extracted_attributes.
+The required attributes MUST be present in order to handle the user request, otherwise the user request cannot be fulfilled.
 
 Here are the instructions for how to respond:
 <response_instructions>{response_instructions}</response_instructions>
