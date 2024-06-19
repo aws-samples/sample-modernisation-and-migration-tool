@@ -122,7 +122,6 @@ st.session_state.setdefault("raw_response", [])
 st.session_state.setdefault("texts", [])
 st.session_state.setdefault("required_attributes", [])
 st.session_state.setdefault("possible_attributes", [])
-st.session_state.setdefault("few_shot_examples", [])
 st.session_state.setdefault("num_category", DEFAULT_DOCS)
 st.session_state.setdefault("num_attributes", DEFAULT_ATTRIBUTES)
 st.session_state.setdefault("num_few_shots", DEFAULT_FEW_SHOTS)
@@ -549,7 +548,7 @@ with tab_attributes:
                         st.session_state["possible_attributes"].append(entity_dict)
 
     LOGGER.info(f"Attributes: {st.session_state['attributes']}")
-    LOGGER.info(f"Requ8red Attributes: {st.session_state['required_attributes']}")
+    LOGGER.info(f"Required Attributes: {st.session_state['required_attributes']}")
     LOGGER.info(f"Possible Attributes: {st.session_state['possible_attributes']}")
 
 # instructions

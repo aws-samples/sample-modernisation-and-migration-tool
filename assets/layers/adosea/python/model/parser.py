@@ -92,8 +92,8 @@ def parse_response_string(text: str) -> str:
 def parse_email_type(text: str) -> str:
     if "Meter Reading" in text:
         return "Meter Reading"
-    if "Bill Request" in text:
-        return "Bill Request"
+    if "Bill Requests" in text:
+        return "Bill Requests"
     if "Make Payment" in text:
         return "Make Payment"
     if "Switch Home" in text:
