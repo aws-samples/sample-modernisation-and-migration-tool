@@ -54,6 +54,23 @@ RESPONSE_INSTRUCTIONS_TABLE = dynamodb.Table(os.environ["RESPONSE_INSTRUCTIONS_T
 FEW_SHOT_TABLE = dynamodb.Table(os.environ["FEW_SHOT_TABLE_NAME"])
 BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
 
+def create_values(col, key, value):
+    ret_str = "{"
+    for idx in range(len(col)):
+        ret_str += f'"{col[idx][key]}":"{col[idx][value]}",'
+    return ret_str[:-1]+"}"
+
+def create_few_shot_values(col, key, value):
+    ret_str = "Human:"
+    for idx in range(len(col)):
+        ret_str += f"\n<example>\n<customer_email> \n{col[idx][key]}\n </customer_email> \n Output: \n {col[idx][value]}\n</example>\n"
+    return ret_str
+
+def create_instructions(col, value):
+    ret_str = ""
+    for idx in range(len(col)):
+        ret_str += f"{idx+1}. {col[idx][value]}\n\n"
+    return ret_str
 
 def _lambda_handler(
     event: APIGatewayProxyEventV2WS,
@@ -91,7 +108,7 @@ def _lambda_handler(
         },
         UpdateExpression="set #colName= :at",
         ExpressionAttributeValues={
-            ":at" :  body["possible_attributes"]
+            ":at" : create_values(body["possible_attributes"], "name", "description")
         },
         ExpressionAttributeNames={
             "#colName" : "attributes"
@@ -99,13 +116,16 @@ def _lambda_handler(
         ReturnValues="UPDATED_NEW"
     )
 
+    LOGGER.info(f'json string: {create_values(body["possible_attributes"], "name", "description")}')
+
+
     REQUIRED_ATTRIBUTES_TABLE.update_item(
         Key={
             "category": body["category"]
         },
         UpdateExpression="set #colName= :at",
         ExpressionAttributeValues={
-            ":at" :  body["required_attributes"]
+            ":at" : create_values(body["required_attributes"], "name", "description")
         },
         ExpressionAttributeNames={
             "#colName" : "attributes"
@@ -119,7 +139,7 @@ def _lambda_handler(
         },
         UpdateExpression="set #colName= :inst",
         ExpressionAttributeValues={
-            ":inst" :  body["instructions"],
+            ":inst" : create_instructions(body["instructions"],"instructions"),
         },
         ExpressionAttributeNames={
             "#colName" : "instructions"
@@ -133,7 +153,7 @@ def _lambda_handler(
         },
         UpdateExpression="set #colName= :ex",
         ExpressionAttributeValues={
-            ":ex" : body["few_shot_examples"]
+            ":ex" : create_few_shot_values(body["few_shot_examples"], "input", "output")
         },
         ExpressionAttributeNames={
             "#colName" : "examples"
