@@ -37,6 +37,7 @@ async def invoke_generation(  # noqa: C901
     access_token: str,
     customer_email: str,
     email: str,
+    human_meter_reads: dict,
     model_id: str = "anthropic.claude-v2",
     embedding_model: str = "Cohere Embed",
     weight_llm: float = 0.7,
@@ -60,7 +61,6 @@ async def invoke_generation(  # noqa: C901
         Model inference temperature, by default 0.0
     """
     streaming_placeholder = st.empty()  # container to display streamed response while generation is running
-
     data = {
         "customer_email": customer_email,
         "email": email,
@@ -71,6 +71,7 @@ async def invoke_generation(  # noqa: C901
             "output_length": output_length,
             "temperature": temperature,
         },
+        "human_meter_reads": human_meter_reads,
     }
 
     params = {"action": "generate", "data": data}

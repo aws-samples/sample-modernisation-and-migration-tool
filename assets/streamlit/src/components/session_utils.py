@@ -74,6 +74,12 @@ def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
     LOGGER.log(logging.DEBUG, ("Inside run_genai_query()"))
     st.session_state["model_id"] = model_specs[st.session_state["ai_model"]]["MODEL_ID"]
 
+    human_meter_reads = {}
+    for key in st.session_state.keys():
+        if key.startswith("human_meter_read_"):
+            filename = key.replace("human_meter_read_", "")
+            human_meter_reads[filename] = st.session_state[key]
+
     # generate the answer
     thinking_placeholder = st.empty()
     vertical_space = show_empty_container()
@@ -85,6 +91,7 @@ def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
                         genai_api.invoke_generation(
                             customer_email=st.session_state["chosen_email"],
                             email=st.session_state["email"],
+                            human_meter_reads=human_meter_reads,
                             model_id=st.session_state["model_id"],
                             output_length=int(st.session_state["output_length"]),
                             temperature=float(st.session_state["temperature"]),
@@ -106,7 +113,6 @@ def run_update_query() -> None:
 
     LOGGER.log(logging.DEBUG, ("Inside run_update_query()"))
 
-
     # generate the answer
     thinking_placeholder = st.empty()
     vertical_space = show_empty_container()
@@ -116,16 +122,16 @@ def run_update_query() -> None:
                 asyncio.run(
                     ddb.invoke_update(
                         category=st.session_state["category"],
-                        possible_attributes= st.session_state["possible_attributes"],
-                        required_attributes= st.session_state["required_attributes"],
-                        instructions= st.session_state["instructions"],
+                        possible_attributes=st.session_state["possible_attributes"],
+                        required_attributes=st.session_state["required_attributes"],
+                        instructions=st.session_state["instructions"],
                         few_shot_examples=st.session_state["few_shot_examples"],
                         access_token=st.session_state["access_token"],
                     )
                 )
 
-        #else:
-            #st.session_state["llm_email"] = PLACEHOLDER_TEXT
+        # else:
+        # st.session_state["llm_email"] = PLACEHOLDER_TEXT
 
         thinking_placeholder.empty()
         vertical_space.empty()
