@@ -39,7 +39,7 @@ async def invoke_update(  # noqa: C901
     possible_attributes: str,
     required_attributes: str,
     instructions: str,
-    few_shot_examples:str,
+    few_shot_examples: str,
 ) -> str:
     """
     Invoke text generation via websocket API
@@ -102,7 +102,6 @@ async def invoke_update(  # noqa: C901
                         # st.session_state[response_type] = msg_data["type"]
                         for var in [
                             "outcome",
-                            "generation_stats",
                         ]:
                             if var in msg_data:
                                 st.session_state[var] = msg_data[var]

@@ -38,6 +38,7 @@ async def invoke_generation(  # noqa: C901
     customer_email: str,
     email: str,
     human_meter_reads: dict,
+    action: str,
     model_id: str = "anthropic.claude-v2",
     embedding_model: str = "Cohere Embed",
     weight_llm: float = 0.7,
@@ -71,6 +72,7 @@ async def invoke_generation(  # noqa: C901
             "output_length": output_length,
             "temperature": temperature,
         },
+        "action": action,
         "human_meter_reads": human_meter_reads,
     }
 
@@ -107,9 +109,9 @@ async def invoke_generation(  # noqa: C901
                     if "type" in msg_data and msg_data["type"] == "message":
                         print(f"message response: {msg_data}")
                         # st.session_state[response_type] = msg_data["type"]
+                        # TODO create session var like this value = st.session_state["meter_images"][filename]
                         for var in [
                             "llm_email",
-                            "generation_stats",
                         ]:
                             if var in msg_data:
                                 st.session_state[var] = msg_data[var]

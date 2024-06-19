@@ -216,7 +216,7 @@ if chosen_email is not None:
 
         # submit button
         if st.button(":writing_hand: Generate email"):
-            run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR)
+            run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR, action="generate_email")
         LOGGER.info(f"Email: {customer_email_text}")
         LOGGER.info(f"Session Email: {st.session_state['email']}")
 
@@ -241,6 +241,7 @@ if chosen_email is not None:
             if not os.path.isfile(local_filename):
                 bucket.download_file(f"Example Emails/{chosen_email}.docx", local_filename)
             os.makedirs(img_file_path, exist_ok=True)
+            run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR, action="read_meters")
 
             # TODO show images and their suggested values
             docx2txt.process(local_filename, img_file_path)

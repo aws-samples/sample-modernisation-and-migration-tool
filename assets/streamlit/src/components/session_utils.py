@@ -62,11 +62,10 @@ def clear_results() -> None:
     Clears results
     """
     st.session_state["email"] = None
-    st.session_state["generation_stats"] = None
     LOGGER.log(logging.DEBUG, ("Clearing results"))
 
 
-def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
+def run_genai_query(model_specs: dict, assistant_avatar: str, action: str) -> None:
     """
     Runs API call to retrieve LLM answer
     """
@@ -92,6 +91,7 @@ def run_genai_query(model_specs: dict, assistant_avatar: str) -> None:
                             customer_email=st.session_state["chosen_email"],
                             email=st.session_state["email"],
                             human_meter_reads=human_meter_reads,
+                            action=action,
                             model_id=st.session_state["model_id"],
                             output_length=int(st.session_state["output_length"]),
                             temperature=float(st.session_state["temperature"]),

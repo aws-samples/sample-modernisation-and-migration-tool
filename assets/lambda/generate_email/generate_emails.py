@@ -265,6 +265,8 @@ def _lambda_handler(
 
     customer_email = body["customer_email"]
     email = body["email"]
+    action = body["action"]  # could be "generate_email" or "read_meters"
+    # in case of read meters, the response should be value = st.session_state["meter_images"][filename]
 
     # get images in email
     file_name = f"Example Emails/{customer_email}.docx"
