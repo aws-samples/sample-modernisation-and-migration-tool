@@ -119,7 +119,7 @@ def run_update_query() -> None:
                         possible_attributes= st.session_state["possible_attributes"],
                         required_attributes= st.session_state["required_attributes"],
                         instructions= st.session_state["instructions"],
-                        few_shot_examples=st.session_state["few_shot_examples"],
+                        few_shot_examples=st.session_state["few_shots"],
                         access_token=st.session_state["access_token"],
                     )
                 )

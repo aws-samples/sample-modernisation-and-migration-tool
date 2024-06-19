@@ -18,7 +18,7 @@ def classify_email_prompt() -> PromptTemplate:
     PROMPT = """\n\nHuman: You are an expert AI assistant communicating with a human. The human is an account holder at British Gas who is interested in a response to their email.
 Given a human email select one of the following categories. Only return the name of one category.
 Meter Reading. Select this category if the human question is related to meter readings.
-Bill Request. Select this category if the human question is related to bill copy requests.
+Bill Requests. Select this category if the human question is related to bill copy requests.
 Make Payment. Select this category if the human question is related to making a payment.
 Switch Home. Select this category if the human question is related to moving an account from one address to another.
 Moving Out. Select this category if the human question is related to moving out of a home.

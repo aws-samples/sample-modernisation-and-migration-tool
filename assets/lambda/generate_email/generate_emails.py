@@ -20,11 +20,7 @@ from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
 from category_constants.category_attributes import (
-    FEW_SHOT_EXAMPLE_DICT,
     INSTRUCTIONS,
-    POSSIBLE_ATTRIBUTES_DICT,
-    REQUIRED_ATTRIBUTES_DICT,
-    RESPONSE_INSTRUCTIONS_DICT,
 )
 from category_constants.system_check import read_from_system
 from image_prompt import (
@@ -74,6 +70,11 @@ nltk.download("averaged_perceptron_tagger", download_dir=NLTK_DATA)
 BEDROCK_ROLE_ARN = os.environ["BEDROCK_ROLE_ARN"]
 BEDROCK_REGION = os.environ["BEDROCK_REGION"]
 BEDROCK_CONFIG = Config(connect_timeout=60, read_timeout=300, retries={"max_attempts": 10})
+dynamodb = boto3.resource("dynamodb")
+POSSIBLE_ATTRIBUTES_TABLE = dynamodb.Table(os.environ["POSSIBLE_ATTRIBUTES_TABLE_NAME"])
+REQUIRED_ATTRIBUTES_TABLE = dynamodb.Table(os.environ["REQUIRED_ATTRIBUTES_TABLE_NAME"])
+RESPONSE_INSTRUCTIONS_TABLE = dynamodb.Table(os.environ["RESPONSE_INSTRUCTIONS_TABLE_NAME"])
+FEW_SHOT_TABLE = dynamodb.Table(os.environ["FEW_SHOT_TABLE_NAME"])
 
 # path where we cache json response data
 account_id = boto3.client("sts").get_caller_identity()["Account"]
@@ -335,6 +336,17 @@ def _lambda_handler(
     email_type = parse_email_type(parse_response(llm_response["text"], tag="summary"))
     LOGGER.info(f"LLM answer for email_type: {email_type}")
 
+    #get dynamoDB Values
+    required_attributes = json.loads(REQUIRED_ATTRIBUTES_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="attributes")["Item"]["attributes"])
+    possible_attributes = json.loads(POSSIBLE_ATTRIBUTES_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="attributes")["Item"]["attributes"])
+    response_instructions = RESPONSE_INSTRUCTIONS_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="instructions")["Item"]["instructions"]
+    few_shot_examples = FEW_SHOT_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="examples")["Item"]["examples"]
+
+    LOGGER.info(f"required_attributes: {required_attributes}")
+    LOGGER.info(f"possible_attributes: {possible_attributes}")
+    LOGGER.info(f"response_instructions: {response_instructions}")
+    LOGGER.info(f"few_shot_examples: {few_shot_examples}")
+
     # create cropped images from email images for textract
     image_reading = ""
     if img:
@@ -434,10 +446,10 @@ def _lambda_handler(
     llm_chain = LLMChain(llm=llm, prompt=attributes_prompt, verbose=True)
     attributes = []
     counter = 1
-    for k, v in REQUIRED_ATTRIBUTES_DICT[email_type].items():
+    for k, v in required_attributes.items():
         attributes.append(f"{counter}. {k}: {v}")
         counter += 1
-    for k, v in POSSIBLE_ATTRIBUTES_DICT[email_type].items():
+    for k, v in possible_attributes.items():
         attributes.append(f"{counter}. {k}: {v}")
         counter += 1
 
@@ -471,10 +483,10 @@ def _lambda_handler(
             "email_type": email_type,
             "extracted_attributes": json.dumps(system_check_dict, default=str),
             "instructions": INSTRUCTIONS,
-            "required_attributes": json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
-            "possible_attributes": json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
-            "response_instructions": RESPONSE_INSTRUCTIONS_DICT[email_type],
-            "few_shot_examples": FEW_SHOT_EXAMPLE_DICT[email_type],
+            "required_attributes": required_attributes, #json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
+            "possible_attributes": possible_attributes, #json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
+            "response_instructions": response_instructions, #RESPONSE_INSTRUCTIONS_DICT[email_type],
+            "few_shot_examples": few_shot_examples, #FEW_SHOT_EXAMPLE_DICT[email_type],
         }
     )
 
