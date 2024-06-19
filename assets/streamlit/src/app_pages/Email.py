@@ -19,6 +19,7 @@ from pathlib import Path
 
 import boto3
 import docx
+import docx2txt
 import streamlit as st
 from st_pages import hide_pages
 from streamlit_extras.switch_page_button import switch_page
@@ -108,18 +109,18 @@ LOGGER.log(logging.DEBUG, (f"ai_model selected: {st.session_state['ai_model']}")
 
 st.session_state.setdefault("llm_email", None)
 st.session_state.setdefault("email", None)
-st.session_state.setdefault("generation_stats", None)
+st.session_state.setdefault("meter_images", None)
 
 
 #########################
 #        SIDEBAR
 #########################
 
-list_of_buckets = []
+list_of_emails = []
 bucket = S3.Bucket(BUCKET_NAME)
 for obj in bucket.objects.filter(Prefix="Example Emails/"):
     if not obj.key.endswith("/"):
-        list_of_buckets.append(str(obj.key).split("/")[-1].rsplit(".", 1)[0])
+        list_of_emails.append(str(obj.key).split("/")[-1].rsplit(".", 1)[0])
 # sidebar
 with st.sidebar:
     st.subheader("Email Inbox")
@@ -127,7 +128,7 @@ with st.sidebar:
     # user file uploader
     chosen_email = st.selectbox(
         label="Choose an Email from the list:",
-        options=list_of_buckets,
+        options=list_of_emails,
         key="chosen_email",
     )
 
@@ -235,9 +236,39 @@ if chosen_email is not None:
         else:
             st.subheader("Meter Images")
             st.write("Review the following meter images and their suggested meter reads:")
-            # TODO show images
-            # TODO show images and their suggested values
+            local_filename = f"meter_images/{chosen_email}.docx"
+            img_file_path = f"meter_images/{chosen_email}/"
+            if not os.path.isfile(local_filename):
+                bucket.download_file(f"Example Emails/{chosen_email}.docx", local_filename)
+            os.makedirs(img_file_path, exist_ok=True)
 
+            # TODO show images and their suggested values
+            docx2txt.process(local_filename, img_file_path)
+
+            img = []
+            filenames = []
+            for img_file in os.listdir(img_file_path):
+                img.append(img_file_path + img_file)
+                filenames.append(img_file)
+
+            if img:
+                for filename, image in zip(filenames, img):
+                    col1, col2 = st.columns([0.60, 0.40])
+
+                    try:
+                        value = st.session_state["meter_images"][filename]
+                    except Exception:
+                        value = ""
+
+                    with col1:
+                        st.image(image, caption=filename, use_column_width=True)
+                    with col2:
+                        read = st.text_area(
+                            label="Suggested Read:",
+                            key=f"human_meter_read_{filename}",
+                            height=25,
+                            value=value,
+                        )
 
 # footnote
 show_footer()
