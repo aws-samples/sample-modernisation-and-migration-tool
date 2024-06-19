@@ -96,6 +96,9 @@ TEXTRACT_CLIENT = boto3.client("textract", region_name=BEDROCK_REGION)
 #        HANDLER
 #########################
 
+image_readings_per_file = {}
+image_readings_gas_or_electric_per_file = {}
+
 
 def convert_types(d):
     quarterdateformat = "%Y-%m-%d"
@@ -255,26 +258,17 @@ def _lambda_handler(
         body = event.body
     LOGGER.info(f"Received body: {body}")
 
-    # intermediate message to the UI
-    serialized_response_body = json.dumps(
-        {
-            "answer": "Preparing to start generation...",
-            "type": "stream",
-        }
-    )
-    message_service.post(payload=serialized_response_body)
-
     customer_email = body["customer_email"]
     email = body["email"]
     action = body["action"]  # could be "generate_email" or "read_meters"
     # in case of read meters, the response should be value = st.session_state["meter_images"][filename]
 
     # get images in email
-    file_name = f"Example Emails/{customer_email}.docx"
-    local_file_path = f"/tmp/{file_name.split('/', 1)[-1]}"
+    doc_file_name = f"Example Emails/{customer_email}.docx"
+    local_file_path = f"/tmp/{doc_file_name.split('/', 1)[-1]}"
     img_file_path = "/tmp/img/"
-    LOGGER.info(f"Downloading {file_name} from S3 bucket {S3_BUCKET} to {local_file_path}.")
-    S3_CLIENT.download_file(S3_BUCKET, file_name, local_file_path)
+    LOGGER.info(f"Downloading {doc_file_name} from S3 bucket {S3_BUCKET} to {local_file_path}.")
+    S3_CLIENT.download_file(S3_BUCKET, doc_file_name, local_file_path)
 
     if not os.path.exists(img_file_path):
         os.makedirs(img_file_path)
@@ -326,32 +320,7 @@ def _lambda_handler(
         # callbacks=[streaming_callback],
     )
 
-    # classify the initial category of the prompt
-    classify_prompt = classify_email_prompt()
-
-    # send to LLM
-    llm_chain = LLMChain(llm=llm, prompt=classify_prompt, verbose=True)
-
-    llm_response = llm_chain({"email": email})
-
-    # parse LLM response
-    email_type = parse_email_type(parse_response(llm_response["text"], tag="summary"))
-    LOGGER.info(f"LLM answer for email_type: {email_type}")
-
-    #get dynamoDB Values
-    required_attributes = json.loads(REQUIRED_ATTRIBUTES_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="attributes")["Item"]["attributes"])
-    possible_attributes = json.loads(POSSIBLE_ATTRIBUTES_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="attributes")["Item"]["attributes"])
-    response_instructions = RESPONSE_INSTRUCTIONS_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="instructions")["Item"]["instructions"]
-    few_shot_examples = FEW_SHOT_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="examples")["Item"]["examples"]
-
-    LOGGER.info(f"required_attributes: {required_attributes}")
-    LOGGER.info(f"possible_attributes: {possible_attributes}")
-    LOGGER.info(f"response_instructions: {response_instructions}")
-    LOGGER.info(f"few_shot_examples: {few_shot_examples}")
-
-    # create cropped images from email images for textract
-    image_reading = ""
-    if img:
+    if img and doc_file_name not in image_readings_per_file:
         # download few shot images
         meter_type_few_shot_filenames = []
         meter_type_few_shot_images = []
@@ -364,7 +333,8 @@ def _lambda_handler(
                 meter_type_few_shot_images.append(local_fs_file_path)
                 meter_type_few_shot_filenames.append(obj.key.split("/")[-1])
 
-        for image in img:
+        meter_images_reads, meter_gas_or_electric = {}, {}
+        for image, filename in zip(img, filenames):
             message_list = create_meter_type_classification_message_list(
                 example_images=meter_type_few_shot_images, file_names=meter_type_few_shot_filenames, query_image=image
             )
@@ -439,9 +409,97 @@ def _lambda_handler(
                     model_id,
                     body,
                 )
+            meter_images_reads[filename] = reading
+            meter_gas_or_electric[filename] = gas_or_electric
+
+        image_readings_per_file[doc_file_name] = meter_images_reads
+        image_readings_gas_or_electric_per_file[doc_file_name] = meter_gas_or_electric
+
+        LOGGER.info(f"Image reading: {str(meter_images_reads)}, and {str(meter_gas_or_electric)}")
+
+    # clean-up img folder, in order not to create conflicts between files
+    folder = img_file_path
+    for filename in os.listdir(folder):
+        file_path = os.path.join(folder, filename)
+        try:
+            if os.path.isfile(file_path) or os.path.islink(file_path):
+                os.unlink(file_path)
+            elif os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+        except Exception as e:
+            print("Failed to delete %s. Reason: %s" % (file_path, e))
+
+    if action == "read_meters":
+        # create cropped images from email images for textract
+        serialized_response_body = json.dumps(
+            {
+                "meter_images": json.dumps(image_readings_per_file[doc_file_name]),
+                "type": "message",
+                "action": "close",
+            }
+        )
+        message_service.post(payload=serialized_response_body)
+        return
+
+    image_reading = ""
+    if doc_file_name in image_readings_per_file:
+        llm_image_readings = image_readings_per_file[doc_file_name]
+        gas_or_electrics = image_readings_gas_or_electric_per_file[doc_file_name]
+        human_meter_readings = body["human_meter_reads"]
+        for image, llm_reading in llm_image_readings.items():
+            if image in human_meter_readings and human_meter_readings[image].strip():
+                human_reading = human_meter_readings[image]
+                reading = human_reading
+                image_readings_per_file[doc_file_name][image] = human_reading
+            else:
+                reading = llm_reading
+
+            gas_or_electric = gas_or_electrics[filename]
             image_reading += f"Meter read for image: {image} is: {reading}, and it measures {gas_or_electric}\n"
 
-        LOGGER.info(f"Image reading: {image_reading}")
+    # intermediate message to the UI
+    serialized_response_body = json.dumps(
+        {
+            "answer": "Preparing to start generation...",
+            "type": "stream",
+        }
+    )
+    message_service.post(payload=serialized_response_body)
+
+    # classify the initial category of the prompt
+    classify_prompt = classify_email_prompt()
+
+    # send to LLM
+    llm_chain = LLMChain(llm=llm, prompt=classify_prompt, verbose=True)
+
+    llm_response = llm_chain({"email": email})
+
+    # parse LLM response
+    email_type = parse_email_type(parse_response(llm_response["text"], tag="summary"))
+    LOGGER.info(f"LLM answer for email_type: {email_type}")
+
+    # get dynamoDB Values
+    required_attributes = json.loads(
+        REQUIRED_ATTRIBUTES_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="attributes")["Item"][
+            "attributes"
+        ]
+    )
+    possible_attributes = json.loads(
+        POSSIBLE_ATTRIBUTES_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="attributes")["Item"][
+            "attributes"
+        ]
+    )
+    response_instructions = RESPONSE_INSTRUCTIONS_TABLE.get_item(
+        Key={"category": email_type}, ProjectionExpression="instructions"
+    )["Item"]["instructions"]
+    few_shot_examples = FEW_SHOT_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="examples")["Item"][
+        "examples"
+    ]
+
+    LOGGER.info(f"required_attributes: {required_attributes}")
+    LOGGER.info(f"possible_attributes: {possible_attributes}")
+    LOGGER.info(f"response_instructions: {response_instructions}")
+    LOGGER.info(f"few_shot_examples: {few_shot_examples}")
 
     # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
@@ -485,10 +543,10 @@ def _lambda_handler(
             "email_type": email_type,
             "extracted_attributes": json.dumps(system_check_dict, default=str),
             "instructions": INSTRUCTIONS,
-            "required_attributes": required_attributes, #json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
-            "possible_attributes": possible_attributes, #json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
-            "response_instructions": response_instructions, #RESPONSE_INSTRUCTIONS_DICT[email_type],
-            "few_shot_examples": few_shot_examples, #FEW_SHOT_EXAMPLE_DICT[email_type],
+            "required_attributes": required_attributes,  # json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
+            "possible_attributes": possible_attributes,  # json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
+            "response_instructions": response_instructions,  # RESPONSE_INSTRUCTIONS_DICT[email_type],
+            "few_shot_examples": few_shot_examples,  # FEW_SHOT_EXAMPLE_DICT[email_type],
         }
     )
 
@@ -506,17 +564,6 @@ def _lambda_handler(
         }
     )
     message_service.post(payload=serialized_response_body)
-
-    folder = img_file_path
-    for filename in os.listdir(folder):
-        file_path = os.path.join(folder, filename)
-        try:
-            if os.path.isfile(file_path) or os.path.islink(file_path):
-                os.unlink(file_path)
-            elif os.path.isdir(file_path):
-                shutil.rmtree(file_path)
-        except Exception as e:
-            print("Failed to delete %s. Reason: %s" % (file_path, e))
 
 
 @validator(inbound_schema=INPUT_EVENT_VALIDATION_SCHEMA)

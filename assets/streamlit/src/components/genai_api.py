@@ -79,7 +79,6 @@ async def invoke_generation(  # noqa: C901
     params = {"action": "generate", "data": data}
     headers = {"Authorization": access_token}
 
-    response_type = "llm_email"
     async with aiohttp.ClientSession(trust_env=True) as session:
         print(f"Connecting to {WS_API_URI}")
         async with session.ws_connect(
@@ -97,7 +96,8 @@ async def invoke_generation(  # noqa: C901
                 if msg.type == aiohttp.WSMsgType.TEXT:
                     msg_data = json.loads(msg.data)
                     if "message" in msg_data and msg_data["message"] == "Internal server error":
-                        st.session_state[response_type] = "ERROR: Internal server error."
+                        st.session_state["llm_email"] = "ERROR: Internal server error."
+                        st.session_state["meter_images"] = "ERROR: Internal server error."
                         await ws.close()
                         print("Close Websocket")
                         break
@@ -108,13 +108,11 @@ async def invoke_generation(  # noqa: C901
 
                     if "type" in msg_data and msg_data["type"] == "message":
                         print(f"message response: {msg_data}")
-                        # st.session_state[response_type] = msg_data["type"]
-                        # TODO create session var like this value = st.session_state["meter_images"][filename]
-                        for var in [
-                            "llm_email",
-                        ]:
-                            if var in msg_data:
-                                st.session_state[var] = msg_data[var]
+                        if "llm_email" in msg_data:
+                            st.session_state["llm_email"] = msg_data["llm_email"]
+                        if "meter_images" in msg_data:
+                            st.session_state["meter_images"] = json.loads(msg_data["meter_images"])
+
                         if "action" in msg_data and msg_data["action"] == "close":
                             await ws.close()
                             print("Close Websocket")

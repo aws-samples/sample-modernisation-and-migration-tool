@@ -21,6 +21,7 @@ import boto3
 import docx
 import docx2txt
 import streamlit as st
+from PIL import Image, ImageOps
 from st_pages import hide_pages
 from streamlit_extras.switch_page_button import switch_page
 
@@ -112,6 +113,11 @@ st.session_state.setdefault("email", None)
 st.session_state.setdefault("meter_images", None)
 
 
+def reset_meter_reads():
+    st.session_state["meter_images"] = None
+    st.session_state["llm_email"] = None
+
+
 #########################
 #        SIDEBAR
 #########################
@@ -129,6 +135,7 @@ with st.sidebar:
     chosen_email = st.selectbox(
         label="Choose an Email from the list:",
         options=list_of_emails,
+        on_change=reset_meter_reads,
         key="chosen_email",
     )
 
@@ -238,12 +245,12 @@ if chosen_email is not None:
             st.write("Review the following meter images and their suggested meter reads:")
             local_filename = f"meter_images/{chosen_email}.docx"
             img_file_path = f"meter_images/{chosen_email}/"
+            os.makedirs(img_file_path, exist_ok=True)
             if not os.path.isfile(local_filename):
                 bucket.download_file(f"Example Emails/{chosen_email}.docx", local_filename)
-            os.makedirs(img_file_path, exist_ok=True)
-            run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR, action="read_meters")
+            if "meter_images" not in st.session_state or st.session_state["meter_images"] is None:
+                run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR, action="read_meters")
 
-            # TODO show images and their suggested values
             docx2txt.process(local_filename, img_file_path)
 
             img = []
@@ -262,6 +269,8 @@ if chosen_email is not None:
                         value = ""
 
                     with col1:
+                        image = Image.open(image)
+                        image = ImageOps.exif_transpose(image)
                         st.image(image, caption=filename, use_column_width=True)
                     with col2:
                         read = st.text_area(

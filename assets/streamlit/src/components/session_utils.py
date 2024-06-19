@@ -70,6 +70,11 @@ def run_genai_query(model_specs: dict, assistant_avatar: str, action: str) -> No
     Runs API call to retrieve LLM answer
     """
 
+    if action == "generate_email":
+        spinner_message = "Generating email content..."
+    else:
+        spinner_message = "Reading meter values..."
+
     LOGGER.log(logging.DEBUG, ("Inside run_genai_query()"))
     st.session_state["model_id"] = model_specs[st.session_state["ai_model"]]["MODEL_ID"]
 
@@ -85,7 +90,7 @@ def run_genai_query(model_specs: dict, assistant_avatar: str, action: str) -> No
     with thinking_placeholder.container():
         with st.chat_message(name="assistant", avatar=assistant_avatar):
             if st.session_state["chosen_email"] is not None:
-                with st.spinner("Generating email content..."):
+                with st.spinner(spinner_message):
                     asyncio.run(
                         genai_api.invoke_generation(
                             customer_email=st.session_state["chosen_email"],
