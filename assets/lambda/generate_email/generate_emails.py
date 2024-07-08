@@ -19,9 +19,6 @@ from aws_lambda_powertools.utilities.data_classes import event_source
 from aws_lambda_powertools.utilities.typing import LambdaContext
 from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
-from category_constants.category_attributes import (
-    INSTRUCTIONS,
-)
 from category_constants.system_check import read_from_system
 from image_prompt import (
     create_analog_image_read_message_list,
@@ -75,6 +72,7 @@ POSSIBLE_ATTRIBUTES_TABLE = dynamodb.Table(os.environ["POSSIBLE_ATTRIBUTES_TABLE
 REQUIRED_ATTRIBUTES_TABLE = dynamodb.Table(os.environ["REQUIRED_ATTRIBUTES_TABLE_NAME"])
 RESPONSE_INSTRUCTIONS_TABLE = dynamodb.Table(os.environ["RESPONSE_INSTRUCTIONS_TABLE_NAME"])
 FEW_SHOT_TABLE = dynamodb.Table(os.environ["FEW_SHOT_TABLE_NAME"])
+GUIDELINES_TABLE = dynamodb.Table(os.environ["GUIDELINES_TABLE_NAME"])
 
 # path where we cache json response data
 account_id = boto3.client("sts").get_caller_identity()["Account"]
@@ -495,11 +493,16 @@ def _lambda_handler(
     few_shot_examples = FEW_SHOT_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="examples")["Item"][
         "examples"
     ]
+    guidelines = GUIDELINES_TABLE.get_item(Key={"category": email_type}, ProjectionExpression="guidelines")["Item"][
+        "guidelines"
+    ]
+
 
     LOGGER.info(f"required_attributes: {required_attributes}")
     LOGGER.info(f"possible_attributes: {possible_attributes}")
     LOGGER.info(f"response_instructions: {response_instructions}")
     LOGGER.info(f"few_shot_examples: {few_shot_examples}")
+    LOGGER.info(f"guidelines: {guidelines}")
 
     # extract attributes prompt
     attributes_prompt = extract_attributes_prompt()
@@ -542,7 +545,7 @@ def _lambda_handler(
             "customer_email": email,
             "email_type": email_type,
             "extracted_attributes": json.dumps(system_check_dict, default=str),
-            "instructions": INSTRUCTIONS,
+            "instructions": guidelines,
             "required_attributes": required_attributes,  # json.dumps(REQUIRED_ATTRIBUTES_DICT[email_type]),
             "possible_attributes": possible_attributes,  # json.dumps(POSSIBLE_ATTRIBUTES_DICT[email_type]),
             "response_instructions": response_instructions,  # RESPONSE_INSTRUCTIONS_DICT[email_type],

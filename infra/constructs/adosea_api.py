@@ -227,6 +227,19 @@ class AdoseaAPIConstructs(Construct):
             point_in_time_recovery=True,
         )
 
+        self.guidelines_table = ddb.Table(
+            self,
+            f"{self.stack_name}-guidelines-1",
+            table_name=f"{self.stack_name}-guidelines-1",
+            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
+            #sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
+            table_class=ddb.TableClass.STANDARD,
+            billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
+            removal_policy=RemovalPolicy.DESTROY,
+            stream=ddb.StreamViewType.NEW_AND_OLD_IMAGES,
+            point_in_time_recovery=True,
+        )
+
     ## **************** Lambda Functions ****************
     def create_lambda_functions(self):
         ## ********* RAG *********
@@ -254,6 +267,7 @@ class AdoseaAPIConstructs(Construct):
                 "POSSIBLE_ATTRIBUTES_TABLE_NAME": self.possible_attributes_table.table_name,
                 "RESPONSE_INSTRUCTIONS_TABLE_NAME": self.response_instructions_table.table_name,
                 "FEW_SHOT_TABLE_NAME": self.few_shot_example_table.table_name,
+                "GUIDELINES_TABLE_NAME": self.guidelines_table.table_name
                 #"MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
                 #"RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
             },
@@ -289,6 +303,7 @@ class AdoseaAPIConstructs(Construct):
                 "POSSIBLE_ATTRIBUTES_TABLE_NAME": self.possible_attributes_table.table_name,
                 "RESPONSE_INSTRUCTIONS_TABLE_NAME": self.response_instructions_table.table_name,
                 "FEW_SHOT_TABLE_NAME": self.few_shot_example_table.table_name,
+                "GUIDELINES_TABLE_NAME": self.guidelines_table.table_name,
             },
             role=self.lambda_rag_role,
         )
@@ -373,6 +388,7 @@ class AdoseaAPIConstructs(Construct):
                         self.possible_attributes_table.table_arn,
                         self.response_instructions_table.table_arn,
                         self.few_shot_example_table.table_arn,
+                        self.guidelines_table.table_arn,
                     ],
                 )
             ]
