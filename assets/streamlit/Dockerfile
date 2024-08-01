@@ -25,6 +25,11 @@ RUN pip3 --no-cache-dir install poetry
 RUN poetry config virtualenvs.create false
 RUN poetry install --only main
 
+# Change ownership of the /app directory to the appuser
+RUN chown -R appuser:appgroup /app
+USER appuser
+
+
 COPY src/ /app/src
 
 EXPOSE 8501
