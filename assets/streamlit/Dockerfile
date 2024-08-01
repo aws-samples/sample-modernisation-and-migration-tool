@@ -15,6 +15,8 @@ RUN apt-get update -y && apt-get install -y \
     git \
     && rm -rf /var/lib/apt/lists/*
 
+RUN addgroup --system appgroup && adduser --system --group appuser
+
 COPY pyproject.toml /app
 COPY .streamlit/ /app/.streamlit/
 
