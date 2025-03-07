@@ -3,12 +3,8 @@ path="src/Home.py"
 name="Home"
 icon="🏠"
 
-[[pages]]
-path="src/app_pages/Email.py"
-name="Email"
-icon="💬"
 
 [[pages]]
-path="src/app_pages/Interactive_Email.py"
-name="Interactive Email"
-icon=""
+path="src/app_pages/Code_Converter.py"
+name="Code Converter"
+icon=":computer:"
