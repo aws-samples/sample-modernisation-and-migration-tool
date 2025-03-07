@@ -60,6 +60,7 @@ class ModelSpecificParams:
         "top_p": "top_p",
     }
     __maps__ = {
+        "anthropic.claude-3-5-sonnet-20240620-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-3-sonnet-20240229-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-3-haiku-20240307-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-v2:1": __anthropic_mapping__,

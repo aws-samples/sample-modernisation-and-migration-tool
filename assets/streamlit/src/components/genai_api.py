@@ -35,14 +35,16 @@ LOGGER = logging.Logger("Invoke-GenA-API", level=logging.DEBUG)
 
 async def invoke_generation(  # noqa: C901
     access_token: str,
-    customer_email: str,
-    email: str,
-    human_meter_reads: dict,
+    input_code: str,
+    input_coding_language: str,
+    output_coding_language: str,
+    instructions: str,
+    few_shot_examples: str,
     action: str,
     model_id: str = "anthropic.claude-v2",
     embedding_model: str = "Cohere Embed",
     weight_llm: float = 0.7,
-    output_length: int = 8000,
+    output_length: int = 20000,
     temperature: float = 0.0,
 ) -> str:
     """
@@ -63,8 +65,11 @@ async def invoke_generation(  # noqa: C901
     """
     streaming_placeholder = st.empty()  # container to display streamed response while generation is running
     data = {
-        "customer_email": customer_email,
-        "email": email,
+        "input_code": input_code,
+        "input_coding_language": input_coding_language,
+        "output_coding_language": output_coding_language,
+        "instructions": instructions,
+        "few_shot_examples": few_shot_examples,
         "model_params": {
             "model_id": model_id,
             "embedding_model": embedding_model,
@@ -73,7 +78,6 @@ async def invoke_generation(  # noqa: C901
             "temperature": temperature,
         },
         "action": action,
-        "human_meter_reads": human_meter_reads,
     }
 
     params = {"action": "generate", "data": data}
@@ -96,8 +100,7 @@ async def invoke_generation(  # noqa: C901
                 if msg.type == aiohttp.WSMsgType.TEXT:
                     msg_data = json.loads(msg.data)
                     if "message" in msg_data and msg_data["message"] == "Internal server error":
-                        st.session_state["llm_email"] = "ERROR: Internal server error."
-                        st.session_state["meter_images"] = "ERROR: Internal server error."
+                        st.session_state["llm_code_response"] = "ERROR: Internal server error."
                         await ws.close()
                         print("Close Websocket")
                         break
@@ -108,10 +111,8 @@ async def invoke_generation(  # noqa: C901
 
                     if "type" in msg_data and msg_data["type"] == "message":
                         print(f"message response: {msg_data}")
-                        if "llm_email" in msg_data:
-                            st.session_state["llm_email"] = msg_data["llm_email"]
-                        if "meter_images" in msg_data:
-                            st.session_state["meter_images"] = json.loads(msg_data["meter_images"])
+                        if "llm_code_response" in msg_data:
+                            st.session_state["llm_code_response"] = msg_data["llm_code_response"]
 
                         if "action" in msg_data and msg_data["action"] == "close":
                             await ws.close()

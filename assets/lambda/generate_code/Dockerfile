@@ -14,7 +14,7 @@ RUN yum install gcc openssl-devel wget tar -y
 RUN python -m pip install --upgrade pip
 RUN python -m pip install -r requirements.txt
 
-COPY lambda/generate_email ${LAMBDA_TASK_ROOT}
+COPY lambda/generate_code ${LAMBDA_TASK_ROOT}
 COPY layers/adosea/python ${LAMBDA_TASK_ROOT}
 
-CMD [ "generate_emails.lambda_handler" ]
+CMD [ "generate_code.lambda_handler" ]

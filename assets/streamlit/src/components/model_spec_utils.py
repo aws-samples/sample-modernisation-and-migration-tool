@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 BEDROCK_MODELS = [
+    "Bedrock: Claude 3.5 Sonnet",
     "Bedrock: Claude 3 Sonnet",
     "Bedrock: Claude 3 Haiku",
     "Bedrock: Claude V1 Instant",
@@ -26,9 +27,7 @@ BEDROCK_MODELS = [
 CWD = Path(__file__).parent
 
 
-def get_models_specs(
-    sm_endpoints: Dict[str, Dict[str, str]], path: Path
-) -> Tuple[List[str], Dict[str, Any]]:
+def get_models_specs(sm_endpoints: Dict[str, Dict[str, str]], path: Path) -> Tuple[List[str], Dict[str, Any]]:
     """
     Get list of models displayed in the UI and their specs (i.e. their default parameters)
 
@@ -51,9 +50,7 @@ def get_models_specs(
     # default model specs
     with open(f"{path.parent.absolute()}/components/bedrock_model_specs.json") as f:
         model_specs = json.load(f)
-    with open(
-        f"{path.parent.absolute()}/components/sm_endpoints_model_specs.json"
-    ) as f:
+    with open(f"{path.parent.absolute()}/components/sm_endpoints_model_specs.json") as f:
         sm_endpoints_model_specs = json.load(f)
 
     sm_endpoints_friendly_names = list(sm_endpoints.keys())

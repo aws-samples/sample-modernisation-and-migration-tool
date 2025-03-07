@@ -206,7 +206,7 @@ class AdoseaAPIConstructs(Construct):
             f"{self.stack_name}-response-instructions",
             table_name=f"{self.stack_name}-response-instructions_1",
             partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            #sort_key=ddb.Attribute(name="action", type=ddb.AttributeType.STRING),
+            # sort_key=ddb.Attribute(name="action", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
@@ -219,7 +219,7 @@ class AdoseaAPIConstructs(Construct):
             f"{self.stack_name}-few-shots",
             table_name=f"{self.stack_name}-few-shots_1",
             partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            #sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
+            # sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
@@ -232,7 +232,7 @@ class AdoseaAPIConstructs(Construct):
             f"{self.stack_name}-guidelines-1",
             table_name=f"{self.stack_name}-guidelines-1",
             partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            #sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
+            # sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
             table_class=ddb.TableClass.STANDARD,
             billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
             removal_policy=RemovalPolicy.DESTROY,
@@ -249,17 +249,17 @@ class AdoseaAPIConstructs(Construct):
             architecture=self._architecture,
             code=_lambda.DockerImageCode.from_image_asset(
                 "./assets",
-                file="lambda/generate_email/Dockerfile",
+                file="lambda/generate_code/Dockerfile",
                 build_args={
                     "REQUIREMENTS_CODE": "layers/libraries/bedrock",
-                    "FUNCTION_CODE": "lambda/generate_email/generate_emails.py",
+                    "FUNCTION_CODE": "lambda/generate_code/generate_code.py",
                 },
             ),
             function_name=f"{self.stack_name}-generate-email",
             memory_size=4096,
             timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
             environment={
-                #"TABLE_NAME": self.chat_history_table.table_name,
+                # "TABLE_NAME": self.chat_history_table.table_name,
                 "BUCKET_NAME": self.s3_data_bucket.bucket_name,
                 "BEDROCK_REGION": self.bedrock_region,
                 "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
@@ -267,9 +267,9 @@ class AdoseaAPIConstructs(Construct):
                 "POSSIBLE_ATTRIBUTES_TABLE_NAME": self.possible_attributes_table.table_name,
                 "RESPONSE_INSTRUCTIONS_TABLE_NAME": self.response_instructions_table.table_name,
                 "FEW_SHOT_TABLE_NAME": self.few_shot_example_table.table_name,
-                "GUIDELINES_TABLE_NAME": self.guidelines_table.table_name
-                #"MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
-                #"RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
+                "GUIDELINES_TABLE_NAME": self.guidelines_table.table_name,
+                # "MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
+                # "RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
             },
             role=self.lambda_rag_role,
         )
@@ -295,7 +295,7 @@ class AdoseaAPIConstructs(Construct):
             memory_size=4096,
             timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
             environment={
-                #"TABLE_NAME": self.chat_history_table.table_name,
+                # "TABLE_NAME": self.chat_history_table.table_name,
                 "BUCKET_NAME": self.s3_data_bucket.bucket_name,
                 "BEDROCK_REGION": self.bedrock_region,
                 "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
@@ -326,11 +326,10 @@ class AdoseaAPIConstructs(Construct):
             timeout=Duration.seconds(60),
             environment={
                 "BUCKET_NAME": self.s3_data_bucket.bucket_name,
-                #"DB_TABLE": self.model_params_table.table_name,
+                # "DB_TABLE": self.model_params_table.table_name,
             },
             role=self.logs_db_streams_role,
         )
-
 
     ## **************** IAM Permissions ****************
     def create_roles(self: str):
@@ -383,7 +382,7 @@ class AdoseaAPIConstructs(Construct):
                         "dynamodb:UpdateItem",
                     ],
                     resources=[
-                        #self.chat_history_table.table_arn,
+                        # self.chat_history_table.table_arn,
                         self.required_attributes_table.table_arn,
                         self.possible_attributes_table.table_arn,
                         self.response_instructions_table.table_arn,

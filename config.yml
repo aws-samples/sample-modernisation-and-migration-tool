@@ -3,11 +3,11 @@
 # Note that enabling different services and advanced settings will incur additional costs
 # Please read the comments for detailed description of the configuration
 
-stack_name: centrica-emails   # Name of your demo, will be used as stack name and prefix for resources
+stack_name: code-converter   # Name of your demo, will be used as stack name and prefix for resources
 
 architecture: X86_64          # The system architectures compatible with the Lambda functions X86_64 or ARM_64 (to be used when building with a Mac M1 chip)
 python_runtime: PYTHON_3_12    # Python runtime for Lambda function
-cdk_nag: True
+cdk_nag: False
 
 s3:
   use_existing_bucket : False  # Use an existing bucket, otherwise create a new bucket, True or False
@@ -20,7 +20,7 @@ authentication:                # Authentication settings
   access_token_validity: 600   # Time until access token expires and a user is logged out (in minutes)
   
 streamlit:
-  deploy_streamlit: True       # Whether to deploy Streamlit frontend on ECS
+  deploy_streamlit: False       # Whether to deploy Streamlit frontend on ECS
   open_to_public_internet: True  # Opens the Application Load Balancer to the internet
   # ip_address_allowed: [pl-4e2ece27] # List of IP addresses (cidr ranges) and prefix lists allowed to access the app in the ALB Security Group. If not set, SG is open to the internet
   # For Amazon employees, please look at:
