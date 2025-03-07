@@ -184,7 +184,7 @@ You can run the Streamlit frontend locally for testing and development by follow
 
 Points of contact:
 
-| ![badge](https://internal-cdn.amazon.com/badgephotos.amazon.com/?uid=aitaleb) | ![badge](https://internal-cdn.amazon.com/badgephotos.amazon.com/?uid=zafolabi) | ![badge](https://internal-cdn.amazon.com/badgephotos.amazon.com/?uid=nunoca)  
+| ![badge](https://internal-cdn.amazon.com/badgephotos.amazon.com/?uid=zafolabi) | ![badge](https://internal-cdn.amazon.com/badgephotos.amazon.com/?uid=nunoca)  
 |---|---|---|
 [Zainab Afolabi](https://phonetool.amazon.com/users/zafolabi) | [Nuno Castro](https://phonetool.amazon.com/users/nunoca) 
 | Owner & Maintainer | Science Manager |
