@@ -92,6 +92,7 @@ def run_genai_query(model_specs: dict, assistant_avatar: str, action: str) -> No
                             output_coding_language=st.session_state["output_language"],
                             instructions=st.session_state["instructions"],
                             few_shot_examples=st.session_state["few_shots"],
+                            template=st.session_state["input_template"],
                             action=action,
                             model_id=st.session_state["model_id"],
                             temperature=float(st.session_state["temperature"]),

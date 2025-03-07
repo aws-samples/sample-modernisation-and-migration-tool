@@ -79,6 +79,11 @@ def update_code():
         st.session_state["input_code"] = code
 
 
+def update_template():
+    if template:
+        st.session_state["input_template"] = template
+
+
 def show_few_shots_fields(idx: int) -> None:
     """
     Show input fields for few shots
@@ -197,12 +202,13 @@ with st.sidebar:
 #########################
 
 tabs = [
-    ":scroll: **1. Convert Code**",
+    ":scroll: **1. Convert File**",
     ":heavy_plus_sign: **2. Instructions (optional)**",
     ":books: **3. Examples (optional)**",
+    ":page_facing_up: **4. Template (optional)**",
 ]
 
-tab_code, tab_instructions, tab_few_shots = st.tabs(tabs)
+tab_code, tab_instructions, tab_few_shots, tab_template = st.tabs(tabs)
 
 
 with tab_code:
@@ -216,7 +222,7 @@ with tab_code:
     )
     if st.session_state["code_input_type"] == "Upload code":
         st.markdown(
-            "Note: the code must be syntactically correct in the input coding language"  # noqa: E501
+            "Note: the code or workflow must be syntactically correct in the input file"  # noqa: E501
         )
         code = st.file_uploader(
             label="Upload your code input:",
@@ -224,7 +230,7 @@ with tab_code:
             key=f"code_{st.session_state['code_uploader_key']}",
         )
 
-    with st.expander(":computer: Enter your code here", expanded=True):
+    with st.expander(":computer: Paste your file here", expanded=True):
         code = st.text_area(
             "code",
             key="entered_code",
@@ -239,7 +245,7 @@ with tab_code:
     col_1, col_2 = st.columns([0.50, 0.50])
     with col_1:
         input_language = st.text_input(
-            label="Input language:",
+            label="Input language/ file type:",
             placeholder="e.g. Java",
             value=input_language,
             key="input_language",
@@ -248,7 +254,7 @@ with tab_code:
 
     with col_2:
         output_language = st.text_input(
-            label="Output language:",
+            label="Output language/ file type:",
             placeholder="e.g. Python",
             value=None,
             key="output_language",
@@ -338,3 +344,32 @@ with tab_few_shots:
                 entity_dict = show_few_shots_fields(idx)
                 if entity_dict["input"].strip() and entity_dict["output"].strip():
                     st.session_state["few_shots"].append(entity_dict)
+
+with tab_template:
+    st.radio(
+        label="Please provide file template to be filled.",  # noqa: E501
+        label_visibility="visible",
+        key="template_input_type",
+        options=["Upload template", "Enter template manually"],
+        index=1,
+        on_change=clear_results,
+    )
+    if st.session_state["template_input_type"] == "Upload template":
+        st.markdown(
+            "Note: the template should either have empty or constant fields"  # noqa: E501
+        )
+        template = st.file_uploader(
+            label="Upload your template:",
+            accept_multiple_files=False,
+            key=f"template_{st.session_state['template_uploader_key']}",
+        )
+
+    with st.expander(":computer: Paste your template here", expanded=True):
+        template = st.text_area(
+            "template",
+            key="entered_template",
+            height=500,
+            label_visibility="collapsed",
+            on_change=update_template,
+            value=st.session_state["input_template"],
+        )
