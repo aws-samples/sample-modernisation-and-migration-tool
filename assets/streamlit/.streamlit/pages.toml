@@ -5,6 +5,6 @@ icon="🏠"
 
 
 [[pages]]
-path="src/app_pages/Code_Converter.py"
-name="Code Converter"
+path="src/app_pages/file_converter.py"
+name="Migration + Modernisation Tool"
 icon=":computer:"

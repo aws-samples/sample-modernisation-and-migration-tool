@@ -28,14 +28,13 @@ LOGGER = logging.Logger("CodeConverter-Tab", level=logging.DEBUG)
 HANDLER = logging.StreamHandler(sys.stdout)
 HANDLER.setFormatter(logging.Formatter("%(levelname)s | %(name)s | %(message)s"))
 LOGGER.addHandler(HANDLER)
-BUCKET_NAME = "booking-data-12456"
 S3 = boto3.resource("s3")
 
 COVER_IMAGE = os.environ.get("COVER_IMAGE_URL")
 ASSISTANT_AVATAR = os.environ.get("ASSISTANT_AVATAR_URL")
 TITLE = ""
 DESCRIPTION = ""
-PAGE_TITLE = "Code Converter"
+PAGE_TITLE = "File Converter"
 PAGE_ICON = ":computer:"
 
 
@@ -72,6 +71,7 @@ PAGE_NAME = "code-conversion"
 
 # LLM models
 MODELS_DISPLAYED, MODEL_SPECS = get_models_specs(sm_endpoints={}, path=path)
+st.session_state.setdefault("input_template", "")
 
 
 def update_code():
@@ -168,11 +168,6 @@ init_session_vars()
 #        SIDEBAR
 #########################
 
-list_of_workflows = []
-bucket = S3.Bucket(BUCKET_NAME)
-for obj in bucket.objects.filter(Prefix="workflows/"):
-    if obj.key.endswith("/") and obj.key != "workflows/":
-        list_of_workflows.append(str(obj.key).split("/")[-2])
 
 # sidebar
 with st.sidebar:
@@ -216,16 +211,16 @@ with tab_code:
         label="Please provide the code to be translated.",  # noqa: E501
         label_visibility="visible",
         key="code_input_type",
-        options=["Upload code", "Enter code manually"],
+        options=["Upload file", "Enter file manually"],
         index=1,
         on_change=clear_results,
     )
-    if st.session_state["code_input_type"] == "Upload code":
+    if st.session_state["code_input_type"] == "Upload file":
         st.markdown(
             "Note: the code or workflow must be syntactically correct in the input file"  # noqa: E501
         )
         code = st.file_uploader(
-            label="Upload your code input:",
+            label="Upload your file input:",
             accept_multiple_files=False,
             key=f"code_{st.session_state['code_uploader_key']}",
         )

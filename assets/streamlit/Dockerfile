@@ -21,9 +21,10 @@ COPY pyproject.toml /app
 COPY .streamlit/ /app/.streamlit/
 
 RUN pip3 --no-cache-dir install -U pip
-RUN pip3 --no-cache-dir install poetry
+RUN pip3 --no-cache-dir install poetry==1.8.4
+#RUN pip3 --no-cache-dir install -r requirements.txt
 RUN poetry config virtualenvs.create false
-RUN poetry install --only main
+RUN poetry install
 
 # Change ownership of the /app directory to the appuser
 RUN chown -R appuser:appgroup /app

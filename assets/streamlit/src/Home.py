@@ -55,7 +55,7 @@ COVER_IMAGE = (
 
 TITLE = ""
 DESCRIPTION = ""
-PAGE_TITLE = "Centrica Emails"
+PAGE_TITLE = "Migration Tool"
 PAGE_ICON = ":email:"
 # page config
 st.set_page_config(
