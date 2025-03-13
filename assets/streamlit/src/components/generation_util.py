@@ -71,6 +71,6 @@ def clear_results() -> None:
     for var in VARS_DEFAULT_DICT:
         st.session_state[var] = defaultdict(list)
     for var in VARS_INT:
-        st.session_state = 0
+        st.session_state[var] = 0
     for var in VARS_COUNTER:
         st.session_state[var] += 1

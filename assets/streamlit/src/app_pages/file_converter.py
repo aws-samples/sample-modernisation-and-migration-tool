@@ -67,7 +67,7 @@ hide_pages(["Home"])
 #########################
 
 # page name for caching
-PAGE_NAME = "code-conversion"
+PAGE_NAME = "migration-tool"
 
 # LLM models
 MODELS_DISPLAYED, MODEL_SPECS = get_models_specs(sm_endpoints={}, path=path)
@@ -347,7 +347,7 @@ with tab_template:
         key="template_input_type",
         options=["Upload template", "Enter template manually"],
         index=1,
-        on_change=clear_results,
+        # on_change=clear_results,
     )
     if st.session_state["template_input_type"] == "Upload template":
         st.markdown(
