@@ -22,7 +22,13 @@ with open(os.path.join(Path(__file__).parent, "config.yml"), "r") as yaml_file:
 
 app = cdk.App()
 env = cdk.Environment(account=os.getenv("CDK_DEFAULT_ACCOUNT"), region=os.getenv("CDK_DEFAULT_REGION"))
-stack = AdoseaStack(scope=app, stack_name=stack_config["stack_name"], config=stack_config, env=env)
+stack = AdoseaStack(
+    scope=app,
+    stack_name=stack_config["stack_name"],
+    description="Code Converter Stack (uksb-935glg21v6)",
+    config=stack_config,
+    env=env
+)
 
 NagSuppressions.add_stack_suppressions(
     stack,
