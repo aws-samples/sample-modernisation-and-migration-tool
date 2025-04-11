@@ -12,7 +12,6 @@ import json
 import aws_cdk.aws_apigatewayv2_alpha as _apigw
 from aws_cdk import Aws, CfnOutput, Duration, RemovalPolicy
 from aws_cdk import aws_cognito as cognito
-from aws_cdk import aws_dynamodb as ddb
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_kms as kms
 from aws_cdk import aws_lambda as _lambda
@@ -85,11 +84,10 @@ class AdoseaAPIConstructs(Construct):
         self.ws_api_uri = self.websocket_construct.connect_url
 
         ## **************** Create resources ****************
-        self.create_dynamodb()
         self.create_roles()
         self.create_lambda_functions()
-        self.websocket_construct.add_route("generate", self.email_gen_lambda)
-        self.websocket_construct.add_route("update", self.update_table_lambda)
+        self.websocket_construct.add_route("generate", self.file_gen_lambda)
+        self.websocket_construct.add_route("evaluate", self.run_similarity_lambda)
 
         # authorizer = HttpIamAuthorizer()
         authorizer = HttpUserPoolAuthorizer(
@@ -177,85 +175,22 @@ class AdoseaAPIConstructs(Construct):
 
         self.client_id = self.user_pool_client.user_pool_client_id
 
-    ## **************** DynamoDB ****************
-    def create_dynamodb(self):
-        self.required_attributes_table = ddb.Table(
-            self,
-            f"{self.stack_name}-required-attributes",
-            table_name=f"{self.stack_name}-required-attributes",
-            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            table_class=ddb.TableClass.STANDARD,
-            billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
-            removal_policy=RemovalPolicy.DESTROY,
-            point_in_time_recovery=True,
-        )
-
-        self.possible_attributes_table = ddb.Table(
-            self,
-            f"{self.stack_name}-possible-attributes",
-            table_name=f"{self.stack_name}-possible-attributes",
-            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            table_class=ddb.TableClass.STANDARD,
-            billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
-            removal_policy=RemovalPolicy.DESTROY,
-            point_in_time_recovery=True,
-        )
-
-        self.response_instructions_table = ddb.Table(
-            self,
-            f"{self.stack_name}-response-instructions",
-            table_name=f"{self.stack_name}-response-instructions_1",
-            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            # sort_key=ddb.Attribute(name="action", type=ddb.AttributeType.STRING),
-            table_class=ddb.TableClass.STANDARD,
-            billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
-            removal_policy=RemovalPolicy.DESTROY,
-            stream=ddb.StreamViewType.NEW_AND_OLD_IMAGES,
-            point_in_time_recovery=True,
-        )
-
-        self.few_shot_example_table = ddb.Table(
-            self,
-            f"{self.stack_name}-few-shots",
-            table_name=f"{self.stack_name}-few-shots_1",
-            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            # sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
-            table_class=ddb.TableClass.STANDARD,
-            billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
-            removal_policy=RemovalPolicy.DESTROY,
-            stream=ddb.StreamViewType.NEW_AND_OLD_IMAGES,
-            point_in_time_recovery=True,
-        )
-
-        self.guidelines_table = ddb.Table(
-            self,
-            f"{self.stack_name}-guidelines-1",
-            table_name=f"{self.stack_name}-guidelines-1",
-            partition_key=ddb.Attribute(name="category", type=ddb.AttributeType.STRING),
-            # sort_key=ddb.Attribute(name="version", type=ddb.AttributeType.STRING),
-            table_class=ddb.TableClass.STANDARD,
-            billing_mode=ddb.BillingMode("PAY_PER_REQUEST"),
-            removal_policy=RemovalPolicy.DESTROY,
-            stream=ddb.StreamViewType.NEW_AND_OLD_IMAGES,
-            point_in_time_recovery=True,
-        )
-
     ## **************** Lambda Functions ****************
     def create_lambda_functions(self):
         ## ********* RAG *********
-        self.email_gen_lambda = _lambda.DockerImageFunction(
+        self.file_gen_lambda = _lambda.DockerImageFunction(
             self,
             f"{self.stack_name}-email-gen-lambda",
             architecture=self._architecture,
             code=_lambda.DockerImageCode.from_image_asset(
                 "./assets",
-                file="lambda/generate_code/Dockerfile",
+                file="lambda/generate_file/Dockerfile",
                 build_args={
                     "REQUIREMENTS_CODE": "layers/libraries/bedrock",
-                    "FUNCTION_CODE": "lambda/generate_code/generate_code.py",
+                    "FUNCTION_CODE": "lambda/generate_file/generate_file.py",
                 },
             ),
-            function_name=f"{self.stack_name}-generate-email",
+            function_name=f"{self.stack_name}-generate-file",
             memory_size=4096,
             timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
             environment={
@@ -263,35 +198,28 @@ class AdoseaAPIConstructs(Construct):
                 "BUCKET_NAME": self.s3_data_bucket.bucket_name,
                 "BEDROCK_REGION": self.bedrock_region,
                 "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
-                "REQUIRED_ATTRIBUTES_TABLE_NAME": self.required_attributes_table.table_name,
-                "POSSIBLE_ATTRIBUTES_TABLE_NAME": self.possible_attributes_table.table_name,
-                "RESPONSE_INSTRUCTIONS_TABLE_NAME": self.response_instructions_table.table_name,
-                "FEW_SHOT_TABLE_NAME": self.few_shot_example_table.table_name,
-                "GUIDELINES_TABLE_NAME": self.guidelines_table.table_name,
-                # "MODEL_PARAMS_TABLE_NAME": self.model_params_table.table_name,
-                # "RAG_PROMPT_TABLE_NAME": self.rag_prompt_table.table_name,
             },
             role=self.lambda_rag_role,
         )
-        self.email_gen_lambda.add_alias(
+        self.file_gen_lambda.add_alias(
             "Warm",
             provisioned_concurrent_executions=0,
             description="Alias used for Lambda provisioned concurrency",
         )
 
-        self.update_table_lambda = _lambda.DockerImageFunction(
+        self.run_similarity_lambda = _lambda.DockerImageFunction(
             self,
-            f"{self.stack_name}-update-table-lambda",
+            f"{self.stack_name}-run-similarity-lambda",
             architecture=self._architecture,
             code=_lambda.DockerImageCode.from_image_asset(
                 "./assets",
-                file="lambda/update_table/Dockerfile",
+                file="lambda/run_similarity/Dockerfile",
                 build_args={
                     "REQUIREMENTS_CODE": "layers/libraries/bedrock",
-                    "FUNCTION_CODE": "lambda/update_table/update_table.py",
+                    "FUNCTION_CODE": "lambda/run_similarity/run_similarity.py",
                 },
             ),
-            function_name=f"{self.stack_name}-update-table",
+            function_name=f"{self.stack_name}-run-similarity",
             memory_size=4096,
             timeout=Duration.seconds(QUERY_BEDROCK_TIMEOUT),
             environment={
@@ -299,15 +227,10 @@ class AdoseaAPIConstructs(Construct):
                 "BUCKET_NAME": self.s3_data_bucket.bucket_name,
                 "BEDROCK_REGION": self.bedrock_region,
                 "BEDROCK_ROLE_ARN": str(self.bedrock_role_arn),
-                "REQUIRED_ATTRIBUTES_TABLE_NAME": self.required_attributes_table.table_name,
-                "POSSIBLE_ATTRIBUTES_TABLE_NAME": self.possible_attributes_table.table_name,
-                "RESPONSE_INSTRUCTIONS_TABLE_NAME": self.response_instructions_table.table_name,
-                "FEW_SHOT_TABLE_NAME": self.few_shot_example_table.table_name,
-                "GUIDELINES_TABLE_NAME": self.guidelines_table.table_name,
             },
             role=self.lambda_rag_role,
         )
-        self.update_table_lambda.add_alias(
+        self.run_similarity_lambda.add_alias(
             "Warm",
             provisioned_concurrent_executions=0,
             description="Alias used for Lambda provisioned concurrency",
@@ -370,37 +293,6 @@ class AdoseaAPIConstructs(Construct):
             document=cloudwatch_access_docpolicy,
         )
         self.lambda_rag_role.attach_inline_policy(cloudwatch_access_policy)
-
-        ## ********* DynamoDB *********
-        chat_history_db_docpolicy = iam.PolicyDocument(
-            statements=[
-                iam.PolicyStatement(
-                    actions=[
-                        "dynamodb:PutItem",
-                        "dynamodb:GetItem",
-                        "dynamodb:DeleteItem",
-                        "dynamodb:UpdateItem",
-                    ],
-                    resources=[
-                        # self.chat_history_table.table_arn,
-                        self.required_attributes_table.table_arn,
-                        self.possible_attributes_table.table_arn,
-                        self.response_instructions_table.table_arn,
-                        self.few_shot_example_table.table_arn,
-                        self.guidelines_table.table_arn,
-                    ],
-                )
-            ]
-        )
-        chat_history_db_policy = iam.Policy(
-            self,
-            f"{self.stack_name}-chat-history-db-policy",
-            policy_name=f"{self.stack_name}-chat-history-db-policy",
-            document=chat_history_db_docpolicy,
-        )
-        self.lambda_rag_role.attach_inline_policy(chat_history_db_policy)
-
-        ## ********* Websocket Invocation *********
 
         ws_invoke_db_docpolicy = iam.PolicyDocument(
             statements=[
