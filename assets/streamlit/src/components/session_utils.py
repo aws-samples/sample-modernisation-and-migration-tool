@@ -70,10 +70,10 @@ def run_genai_query(model_specs: dict, assistant_avatar: str, action: str) -> No
     Runs API call to retrieve LLM answer
     """
 
-    if action == "generate_code":
-        spinner_message = "Generating code conversion..."
+    if action == "generate_conversion":
+        spinner_message = "Generating file conversion..."
     else:
-        spinner_message = "Reading meter values..."
+        spinner_message = "Updating conversion..."
 
     LOGGER.log(logging.DEBUG, ("Inside run_genai_query()"))
     st.session_state["model_id"] = model_specs[st.session_state["ai_model"]]["MODEL_ID"]
@@ -94,6 +94,12 @@ def run_genai_query(model_specs: dict, assistant_avatar: str, action: str) -> No
                             few_shot_examples=st.session_state["few_shots"],
                             template=st.session_state["input_template"],
                             action=action,
+                            error_message=st.session_state["error_message"]
+                            if "error_message" in st.session_state
+                            else None,
+                            generated_file=st.session_state["llm_response"]
+                            if "llm_response" in st.session_state
+                            else None,
                             model_id=st.session_state["model_id"],
                             temperature=float(st.session_state["temperature"]),
                             access_token=st.session_state["access_token"],
@@ -101,44 +107,11 @@ def run_genai_query(model_specs: dict, assistant_avatar: str, action: str) -> No
                     )
 
             else:
-                st.session_state["llm_code_response"] = PLACEHOLDER_TEXT
+                st.session_state["llm_response"] = PLACEHOLDER_TEXT
 
         thinking_placeholder.empty()
         vertical_space.empty()
 
-
-def run_update_query() -> None:
-    """
-    Runs API call to retrieve LLM answer
-    """
-
-    LOGGER.log(logging.DEBUG, ("Inside run_update_query()"))
-
-    # generate the answer
-    thinking_placeholder = st.empty()
-    vertical_space = show_empty_container()
-    with thinking_placeholder.container():
-        if st.session_state["category"] is not None:
-            with st.spinner("Updating Tables..."):
-                asyncio.run(
-                    ddb.invoke_update(
-                        category=st.session_state["category"],
-                        possible_attributes=st.session_state["possible_attributes"],
-                        required_attributes=st.session_state["required_attributes"],
-                        instructions=st.session_state["instructions"],
-                        few_shot_examples=st.session_state["few_shots"],
-                        access_token=st.session_state["access_token"],
-                    )
-                )
-
-        # else:
-        # st.session_state["llm_email"] = PLACEHOLDER_TEXT
-
-        thinking_placeholder.empty()
-        vertical_space.empty()
-
-
-def run_generation() -> None:
     """
     Runs API call to retrieve LLM answer
     """

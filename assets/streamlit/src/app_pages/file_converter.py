@@ -259,10 +259,10 @@ with tab_code:
     if code:
         st.session_state["input_code"] = code
 
-        if st.button(":writing_hand: Generate Code"):
+        if st.button(":writing_hand: Generate Conversion"):
             with st.spinner("Translating..."):
                 # run_generation()
-                run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR, action="generate_code")
+                run_genai_query(MODEL_SPECS, ASSISTANT_AVATAR, action="generate_conversion")
             LOGGER.info(f"Session code: {st.session_state['input_code']}")
 
             # here goes the proposed email response
