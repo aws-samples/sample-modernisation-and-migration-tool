@@ -90,12 +90,10 @@ def _lambda_handler(
         body = event.body
     LOGGER.info(f"Received body: {body}")
 
-    input_code = body["input_code"]
-    LOGGER.info(f"input_code:{input_code}")
-    input_language = body["input_coding_language"]
-    output_language = body["output_coding_language"]
-    action = body["action"]  # could be "generate_email" or "read_meters"
-    # in case of read meters, the response should be value = st.session_state["meter_images"][filename]
+    ai_generated_file = body["ai_generated_file"]
+    human_generated_file = body["human_generated_file"]
+
+    action = body["action"]
 
     # get fixed model params
     model_id = body["model_params"]["model_id"]
@@ -137,19 +135,18 @@ def _lambda_handler(
     )
 
     input_variables = {
-        "input_code": input_code,
-        "input_language": input_language,
-        "output_language": output_language,
+        "ai_generated_file": ai_generated_file,
+        "human_generated_file": human_generated_file,
     }
 
     instructions_flag = False
     few_shots_flag = False
 
-    if body["instructions"].strip():
+    if body.get("instructions", "").strip():
         instructions_flag = True
         input_variables["instructions"] = body["instructions"]
 
-    if body["few_shot_examples"].strip():
+    if body.get("few_shot_examples", "").strip():
         few_shots_flag = True
         input_variables["examples"] = body["few_shots"]
 
@@ -160,7 +157,7 @@ def _lambda_handler(
 
     LOGGER.info(f"re-run response: {clean_response(llm_response['text'], '<thinking>', '</thinking>')}")
 
-    response = clean_response(llm_response["text"], "<code>", "</code>")
+    response = clean_response(llm_response["text"], "<similarity>", "</similarity>")
 
     # response
     serialized_response_body = json.dumps(

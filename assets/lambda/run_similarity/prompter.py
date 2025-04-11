@@ -1,132 +1,55 @@
 from langchain import PromptTemplate
 
 
-def convert_file_prompt(instructions_flag: bool, few_shots_flag: bool) -> PromptTemplate:
-    input_variables = [
-        "input_code",
-        "input_language",
-        "output_language",
-    ]
+def measure_similarity_prompt(instructions_flag: bool, few_shots_flag: bool) -> PromptTemplate:
+    PROMPT = """ You are an AI assistant who is  an expert in calculating the similarity between two files - an AI-generated file and a human-generated YAML which is considered the ground truth.
 
-    PROMPT = """
-    
-    You are an AI assistant who is expert in converting workflow orchestrator and coding files between different formats. Here are the key steps:
+    To calculate the similarity score, follow these steps:
 
-    1. The file to be converted is provided inside <input_code></input_code> XML tags.
+    1. Make note of any differences. But only include in the similarity fields that will lead to a different output. The order of fields should also be ignored and not affect the similarity score.
 
-    2. The language of the input file is provided in the <input_language></input_language> tag, and the desired output language is provided in the <output_language></output_language> tag.
-    
-    3. When converting from the input language to the output language, ALWAYS use the most recent syntax and functionality unless a version is specified. Do not use any deprecated code or workflow features.
-    
-    4. If provided, you must also follow the additional instructions in <instructions></instructions>.
+    2. Compare all other fields and their values between the AI-generated YAML and the human-generated YAML.
 
-    5. The input code is:
-        <input_code>
-        {input_code}
-        </input_code>
+    3. The similarity score should be a percentage between 0% and 100%, where:
 
-        The input language is:
-        <input_language>
-        {input_language}
-        </input_language>
+        - 0% means none of the values in the AI YAML match the human YAML
+        - 100% means all values in the AI YAML exactly match the human YAML
+        - Any percentage in between represents the degree of match between the two files
 
-        The desired output language is:
-        <output_language>
-        {output_language}
-        </output_language>
+    4. If fields are equivalent but the format is different, e.g 0 0 * * * and daily they should be treated as equal
 
-    6. Convert the input file to the desired output language or format using the appropriate syntax and functionality based on the input language or format.
+    5. First, write down the justification listing the differences you found between the two files, as well as other differences that did not contribute to the similarity score. Then, provide the final similarity score as a percentage based on your comparison.
 
-    7. When converting from the input language to a different language, use the appropriate code syntax and functionality based on the code version specified in the input code (if provided) or the most recent.
+    6. Write your justification and the final similarity score inside <similarity> tags, like this:
 
-    8. Your output should be a valid file in the desired output language or format. Write the converted file inside <output></output> XML tags. Do not include any other text in the output.
-    Remember, the goal is to produce a file in the output language that can be executed with no errors.
+    <similarity>
+    The similarity is xx%
 
-    """
+    [Justification for similarity score]
 
-    PROMPT_INSTRUCTIONS = """You must follow these additional instructions:
-    <instructions>
-    {instructions}
-    </instructions>
-    """
+    Other differences
+    [Other differences]
+    </similarity>
 
-    if instructions_flag:
-        PROMPT += PROMPT_INSTRUCTIONS
-        input_variables.append("instructions")
+    You will be provided with the AI-generated YAML inside <ai_yaml> tags and the human-generated YAML inside <human_yaml> tags. Compare the two YAML files, calculate the similarity score as a percentage, and output your justification and the final score inside <similarity> tags.
 
-    if few_shots_flag:
-        PROMPT += """You must also use the following examples as a guide:
-        <examples>
-        {examples}
-        </examples>
+        <ai_yaml>
+        {ai_yaml_file}
+        </ai_yaml>
+
+        <human_yaml>
+        {human_yaml_file}
+        </human_yaml>
         """
-        input_variables.append("examples")
-
-    return PromptTemplate(
-        input_variables=input_variables,
-        template=PROMPT,
-    )
-
-
-def update_file_prompt(instructions_flag: bool, few_shots_flag: bool) -> PromptTemplate:
     input_variables = [
-        "input_code",
-        "input_language",
-        "output_language",
+        "ai_generated_file",
+        "human_generated_file",
     ]
-
-    PROMPT = """
-    
-    You are an AI assistant who is expert in converting workflow orchestrator and coding files between different formats. Here are the key steps:
-
-    1. The file to be converted is provided inside <input_code></input_code> XML tags.
-
-    2. The language of the input file is provided in the <input_language></input_language> tag, and the desired output language is provided in the <output_language></output_language> tag.
-    
-    3. The previously generated file is in <converted_file></converted_file> XML tags and the corresponding error message is in <error_message></error_message> xml tags
-    
-    4. When converting from the input language to the output language, ALWAYS use the most recent syntax and functionality unless a version is specified. Do not use any deprecated code or workflow features.
-    
-    5. If provided, you must also follow the additional instructions in <instructions></instructions>.
-
-    6. The input code is:
-        <input_code>
-        {input_code}
-        </input_code>
-
-        The input language is:
-        <input_language>
-        {input_language}
-        </input_language>
-
-        The desired output language is:
-        <output_language>
-        {output_language}
-        </output_language>
-        
-        <converted_file>
-        {converted_file}
-        </converted_file>
-        
-        <error_message>
-        {error_message}
-        </error_message>
-        
-        
-    7. Update the converted to file to fix the associated errors.
-
-    6. Update the converted file in the desired output language or format using the appropriate syntax and functionality. Use the appropriate code syntax and functionality based on the code version specified in the input code (if provided) or the most recent.
-
-    8. Your output should be a valid file in the desired output language or format. Write the converted file inside <output></ouput> XML tags. Do not include any other text in the output.
-    Remember, the goal is to produce a file in the output language that can be executed with no errors.
-
-    """
 
     PROMPT_INSTRUCTIONS = """You must follow these additional instructions:
     <instructions>
     {instructions}
-    </instructions>
-    """
+    </instructions>"""
 
     if instructions_flag:
         PROMPT += PROMPT_INSTRUCTIONS
