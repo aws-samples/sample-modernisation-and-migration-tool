@@ -10,7 +10,7 @@ LOGGER.addHandler(HANDLER)
 
 def validate_file(validator_file, file_name):
     res = subprocess.run(
-        ["python", "-m", "./", f"{validator_file}", f"streamlit/Examples/{file_name}"],
+        ["python", "-m", "./", f"{validator_file}", f"streamlit/converted_files/{file_name}"],
         capture_output=True,
     )
     LOGGER.info(res)

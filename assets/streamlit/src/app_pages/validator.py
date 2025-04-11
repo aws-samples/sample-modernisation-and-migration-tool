@@ -1,5 +1,7 @@
 import logging
 import os
+import sys
+from pathlib import Path
 
 import boto3
 import streamlit as st
@@ -20,6 +22,9 @@ DESCRIPTION = ""
 PAGE_TITLE = "File Validator"
 PAGE_ICON = ":computer:"
 
+path = Path(os.path.dirname(__file__))
+sys.path.append(str(path.parent.parent.absolute()))
+sys.path.append(str(path.parent.absolute()))
 
 MODELS_DISPLAYED, MODEL_SPECS = get_models_specs(sm_endpoints={}, path=path)
 
@@ -33,7 +38,10 @@ if st.session_state["llm_response"]:
     )
 
     if st.button(":writing_hand: Validate YAML") and unit_tests:
-        llm
+        extension = st.user_input("Please specify file extension")
+        current_file = f"streamlit/converted_files/converted_file.{extension}"
+        with open(current_file, "w") as f:
+            f.write(st.session_state["llm_response"])
         with st.spinner("Validating..."):
             st.session_state["error_message"] = validate_file(
                 unit_tests,
