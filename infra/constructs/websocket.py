@@ -97,6 +97,7 @@ class AdoseaWebSocketConstructs(Construct):
                         "dynamodb:PutItem",
                         "dynamodb:GetItem",
                         "dynamodb:DeleteItem",
+                        "dynamodb:Scan",
                     ],
                     resources=[
                         self.ws_connections_table.table_arn,
@@ -144,7 +145,7 @@ class AdoseaWebSocketConstructs(Construct):
             runtime=self._runtime,
             architecture=self._architecture,
             code=_lambda.Code.from_asset("./assets/lambda/websocket/authenticate"),
-            handler="app.lambda_handler",
+            handler="authenticate.lambda_handler",
             function_name=f"{self.stack_name}-websocket-authenticate",
             environment={
                 "USERPOOL_ID": userpool_id,
@@ -177,8 +178,42 @@ class AdoseaWebSocketConstructs(Construct):
             auto_deploy=True,
         )
 
+        self.ws_sendmessage_lambda = _lambda.Function(
+            self,
+            f"{self.stack_name}-websocket-sendmessage",
+            runtime=_lambda.Runtime.NODEJS_16_X,
+            architecture=self._architecture,
+            code=_lambda.Code.from_asset("./assets/lambda/websocket/sendmessage"),
+            handler="app.handler",
+            function_name=f"{self.stack_name}-websocket-sendmessage",
+            environment={"TABLE_NAME": self.ws_connections_table.table_name},
+            role=self.ws_connection_role,
+        )
+
+        # Add API Gateway management permissions
+        api_management_policy = iam.PolicyDocument(
+            statements=[
+                iam.PolicyStatement(
+                    actions=[
+                        "execute-api:ManageConnections",
+                    ],
+                    resources=[
+                        f"arn:aws:execute-api:{Aws.REGION}:{Aws.ACCOUNT_ID}:{self.web_socket_api.api_id}/*/*",
+                    ],
+                )
+            ]
+        )
+        api_management_policy_obj = iam.Policy(
+            self,
+            f"{self.stack_name}-ws-api-management-policy",
+            policy_name=f"{self.stack_name}-ws-api-management-policy",
+            document=api_management_policy,
+        )
+        self.ws_connection_role.attach_inline_policy(api_management_policy_obj)
+
         self.add_route("connect", self.ws_connect_lambda)
         self.add_route("disconnect", self.ws_disconnect_lambda)
+        self.add_route("sendmessage", self.ws_sendmessage_lambda)
 
         self.connect_url = f"{self.web_socket_api.api_endpoint}/Prod"
 

@@ -16,11 +16,11 @@ from aws_lambda_powertools.utilities.validation import validator
 from botocore.config import Config
 from generation_utils import clean_response
 from langchain.chains import LLMChain
-from langchain_community.chat_models import BedrockChat as Bedrock
+from langchain_aws import ChatBedrock
 from messaging.publishers.websocket import WebSocketPublisher
 from messaging.service import MessageDeliveryService
 from model.bedrock import create_bedrock_client, verify_bedrock_client
-from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params
+from model.params import Action, BedrockParams, ModelSpecificParams, load_model_params, get_provider
 from prompter import convert_file_prompt, update_file_prompt
 
 # from model.streaming import BedrockStreamingCallback
@@ -128,10 +128,12 @@ def _lambda_handler(
     LOGGER.info("Using Bedrock LLM.")
     # LLM with the user-selected model ID
     # streaming_callback = BedrockStreamingCallback(message_service=message_service)
-    llm = Bedrock(
+    
+    llm = ChatBedrock(
         client=BEDROCK_CLIENT,
         model_id=model_id,
         model_kwargs=model_params.to_dict(),
+        provider=get_provider(model_id),
         # streaming=True,
         # callbacks=[streaming_callback],
     )

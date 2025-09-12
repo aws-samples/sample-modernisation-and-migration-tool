@@ -184,8 +184,8 @@ const FileConverter: React.FC = () => {
           return;
         }
         
-        if (data.llm_response) {
-          setLlmCodeResponse({ code: data.llm_response });
+        if (data.llm_response || data.llm_code_response) {
+          setLlmCodeResponse({ code: data.llm_response || data.llm_code_response });
         }
         
         if (data.action === 'close') {
