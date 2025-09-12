@@ -64,3 +64,7 @@ assets/layers/adosea/python/tokenizers/punkt.zip
 notebooks/cached_data
 notebooks/*
 assets/streamlit/meter_images/*
+ui/node_modules/*
+ui/build/*
+ui/public/*
+ui/package-lock.json
