@@ -1,7 +1,7 @@
-from langchain import PromptTemplate
+from langchain_core.prompts import PromptTemplate
 
 
-def convert_file_prompt(instructions_flag: bool, few_shots_flag: bool) -> PromptTemplate:
+def convert_file_prompt(instructions_flag: bool, few_shots_flag: bool, template_flag: bool = False) -> PromptTemplate:
     input_variables = [
         "input_code",
         "input_language",
@@ -62,13 +62,21 @@ def convert_file_prompt(instructions_flag: bool, few_shots_flag: bool) -> Prompt
         """
         input_variables.append("examples")
 
+    if template_flag:
+        PROMPT += """You must follow this template format for your output:
+        <template>
+        {template}
+        </template>
+        """
+        input_variables.append("template")
+
     return PromptTemplate(
         input_variables=input_variables,
         template=PROMPT,
     )
 
 
-def update_file_prompt(instructions_flag: bool, few_shots_flag: bool) -> PromptTemplate:
+def update_file_prompt(instructions_flag: bool, few_shots_flag: bool, template_flag: bool = False) -> PromptTemplate:
     input_variables = [
         "input_code",
         "input_language",
@@ -139,6 +147,14 @@ def update_file_prompt(instructions_flag: bool, few_shots_flag: bool) -> PromptT
         </examples>
         """
         input_variables.append("examples")
+
+    if template_flag:
+        PROMPT += """You must follow this template format for your output:
+        <template>
+        {template}
+        </template>
+        """
+        input_variables.append("template")
 
     return PromptTemplate(
         input_variables=input_variables,

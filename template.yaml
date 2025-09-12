@@ -1,0 +1,33 @@
+
+interval: 
+
+extraDirs:
+  - 
+
+catchup: True
+startDate: ""
+
+dataAssets:
+  uses:
+    - name: ""
+      materialization: ""
+      version: ""
+      state: ""
+      period: ""
+
+steps:
+  - name: 
+    template: 
+    config:
+      debug_logs: False
+      vars:
+        YYYY_MM_DD: ""
+
+    dataAssets:
+      publishes:
+        - name: ""
+          materialization: ""
+          version: ""
+          state: ""
+          period: ""
+       

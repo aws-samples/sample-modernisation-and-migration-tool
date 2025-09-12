@@ -144,6 +144,7 @@ def _lambda_handler(
 
     instructions_flag = False
     few_shots_flag = False
+    template_flag = False
 
     if body["instructions"].strip():
         instructions_flag = True
@@ -153,11 +154,15 @@ def _lambda_handler(
         few_shots_flag = True
         input_variables["examples"] = body["few_shots"]
 
+    if body.get("template", "").strip():
+        template_flag = True
+        input_variables["template"] = body["template"]
+
     if body["action"] == "update conversion":
         input_variables["error_message"] = body["error_message"]
         input_variables["original_conversion"] = body["generated_file"]
 
-        prompt = update_file_prompt(instructions_flag=instructions_flag, few_shots_flag=few_shots_flag)
+        prompt = update_file_prompt(instructions_flag=instructions_flag, few_shots_flag=few_shots_flag, template_flag=template_flag)
         llm_chain = LLMChain(llm=llm, prompt=prompt, verbose=True)
 
         llm_response = llm_chain(input_variables)
@@ -167,7 +172,7 @@ def _lambda_handler(
         response = clean_response(llm_response["text"], "<output>", "</output>")
 
     else:
-        prompt = convert_file_prompt(instructions_flag=instructions_flag, few_shots_flag=few_shots_flag)
+        prompt = convert_file_prompt(instructions_flag=instructions_flag, few_shots_flag=few_shots_flag, template_flag=template_flag)
         llm_chain = LLMChain(llm=llm, prompt=prompt, verbose=True)
 
         llm_response = llm_chain(input_variables)

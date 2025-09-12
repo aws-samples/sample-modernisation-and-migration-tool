@@ -15,7 +15,7 @@ import yaml
 from cdk_nag import AwsSolutionsChecks, NagSuppressions
 from yaml.loader import SafeLoader
 
-from infra.adosea_stack import AdoseaStack
+from infra.stack import AdoseaStack
 
 with open(os.path.join(Path(__file__).parent, "config.yml"), "r") as yaml_file:
     stack_config = yaml.load(yaml_file, Loader=SafeLoader)
