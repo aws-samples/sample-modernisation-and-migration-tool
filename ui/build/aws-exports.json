@@ -2,22 +2,23 @@
   "region": "us-east-1",
   "Auth": {
     "Cognito": {
-      "userPoolId": "us-east-1_qBoX0poLJ",
-      "userPoolClientId": "7f0pfijs9gu9nj1aj4tep23lkb"
+      "userPoolId": "us-east-1_6tWWwU0iC",
+      "userPoolClientId": "79mf7uo7spt6i0ic8m92lafmb0",
+      "identityPoolId":	"us-east-1:177d422a-4fff-48dc-b560-5c17b3709486"
     }
   },
   "API": {
     "WebSocket": {
-      "endpoint": "wss://xnpa5px0ae.execute-api.us-east-1.amazonaws.com/Prod"
+      "endpoint": "wss://35ex8gk1eb.execute-api.us-east-1.amazonaws.com/Prod"
     },
     "HTTP": {
-      "endpoint": "https://mbmn0katk1.execute-api.us-east-1.amazonaws.com/prod"
+      "endpoint": "https://91l7q2fw1a.execute-api.us-east-1.amazonaws.com/prod"
     }
   },
   "Storage": {
     "S3": {
-      "bucketName": "pass-mig-data-195944754242"
+      "bucketName": "code-converter-data-339713031607"
     }
   },
-  "lastUpdated": "2025-08-06T12:55:00Z"
+  "lastUpdated": "2025-09-06T12:55:00Z"
 }
