@@ -1,0 +1,24 @@
+{
+  "region": "us-east-1",
+  "Auth": {
+    "Cognito": {
+      "userPoolId": "us-east-1_6tWWwU0iC",
+      "userPoolClientId": "79mf7uo7spt6i0ic8m92lafmb0",
+      "identityPoolId":	"us-east-1:177d422a-4fff-48dc-b560-5c17b3709486"
+    }
+  },
+  "API": {
+    "WebSocket": {
+      "endpoint": "wss://35ex8gk1eb.execute-api.us-east-1.amazonaws.com/Prod"
+    },
+    "HTTP": {
+      "endpoint": "https://91l7q2fw1a.execute-api.us-east-1.amazonaws.com/prod"
+    }
+  },
+  "Storage": {
+    "S3": {
+      "bucketName": "code-converter-data-339713031607"
+    }
+  },
+  "lastUpdated": "2025-09-06T12:55:00Z"
+}

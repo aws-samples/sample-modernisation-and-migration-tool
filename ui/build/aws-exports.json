@@ -1,0 +1,23 @@
+{
+  "region": "us-east-1",
+  "Auth": {
+    "Cognito": {
+      "userPoolId": "us-east-1_qBoX0poLJ",
+      "userPoolClientId": "7f0pfijs9gu9nj1aj4tep23lkb"
+    }
+  },
+  "API": {
+    "WebSocket": {
+      "endpoint": "wss://xnpa5px0ae.execute-api.us-east-1.amazonaws.com/Prod"
+    },
+    "HTTP": {
+      "endpoint": "https://mbmn0katk1.execute-api.us-east-1.amazonaws.com/prod"
+    }
+  },
+  "Storage": {
+    "S3": {
+      "bucketName": "pass-mig-data-195944754242"
+    }
+  },
+  "lastUpdated": "2025-08-06T12:55:00Z"
+}
