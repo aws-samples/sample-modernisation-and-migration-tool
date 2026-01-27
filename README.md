@@ -98,7 +98,7 @@ sudo yum remove libuv --disableplugin=priorities -y
 sudo yum install libuv --disableplugin=priorities -y
 sudo yum install nodejs --disableplugin=priorities -y
 sudo yum install npm --disableplugin=priorities -y
-sudo npm install -g aws-cdk@2.104.0
+sudo npm install -g aws-cdk
 ```
 
 This project uses [Poetry](https://python-poetry.org/) library for Python packaging and dependency management. Main commands:
@@ -107,6 +107,12 @@ This project uses [Poetry](https://python-poetry.org/) library for Python packag
 * `poetry remove <package-name>` remove a package to [pyproject.toml](pyproject.toml) and update [poetry.lock](poetry.lock)
 
 Do not manually modify the file `pyproject.toml` if you wish to update the project dependencies. Refer to Poetry's documentation for the full list of [commands](https://python-poetry.org/docs/cli/).
+
+### Install React UI
+```
+cd ui/
+sudo npm install
+```
 
 ### Configure the Stack
 
