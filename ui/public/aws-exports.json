@@ -12,7 +12,7 @@
       "endpoint": "wss://35ex8gk1eb.execute-api.us-east-1.amazonaws.com/Prod"
     },
     "HTTP": {
-      "endpoint": "https://91l7q2fw1a.execute-api.us-east-1.amazonaws.com/prod"
+      "endpoint": "https://91l7q2fw1a.execute-api.us-east-1.amazonaws.com"
     }
   },
   "Storage": {
