@@ -9,7 +9,7 @@ TODO: video
 ### Live Demo
 
 You can test our latest demo version live on the Amazon network (VPN):
-- URL: [Migration tool]() 
+- URL: [Migration tool](https://dphegamzjhvxy.cloudfront.net) 
 - User: `demo-user`
 - Password: `Thu2025!!`
 
@@ -40,7 +40,7 @@ TODO
 * [assets](assets) assets of the CDK stack
     * [assets/lambda](assets/lambda) Lambda functions with backend logic
     * [assets/layers](assets/layers) Lambda layers with relevant libraries
-    * [assets/streamlit](assets/streamlit) Streamlit frontend with GUI
+* [ui](ui) React frontend with GUI
 * [infra](infra) infrastructure of the deployable CDK stack
 * [notebooks](notebooks) Python notebooks that implement experiments and tests
     * [notebooks/utils](notebooks/utils) Python helper functions for notebooks    
@@ -164,20 +164,17 @@ or
 
 ### Local Testing
 
-You can run the Streamlit frontend locally for testing and development by following these steps:
+You can run the React frontend locally for testing and development by following these steps:
 
 - Deploy the CDK stack once
-- Modify ```assets/streamlit/.env``` with the information from deployment
+- Modify ```ui/public/aws-exports.json``` with the information from deployment
   - Including Cognito client ID, API endpoint url, region, and S3 bucket name
 - Provide AWS credentials
-  - You can add AWS credentials to the ```assets/streamlit/.env``` file 
-  - Or simply export credentials in your terminal
-- Navigate to the frontend folder: ```cd assets/streamlit```
-- Create another environment with for the frontend ```python3.12 -m venv .venv```
-- Activate the environment ```source .venv/bin/activate```
-- Install frontend dependencies ```poetry install```
-- Start frontend on localhost ```streamlit run src/Home.py```
-  - Copy the local URL from the terminal output and paste in the address bar of your browser 
+  - Export credentials in your terminal or configure AWS CLI
+- Navigate to the frontend folder: ```cd ui```
+- Install frontend dependencies: ```npm install```
+- Start frontend on localhost: ```npm start```
+  - Opens automatically at http://localhost:3000 
 
 
 # 👥 Team

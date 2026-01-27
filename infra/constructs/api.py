@@ -100,8 +100,9 @@ class AdoseaAPIConstructs(Construct):
             f"{stack_name}-http-api",
             default_authorizer=authorizer,
             cors_preflight=_apigw.CorsPreflightOptions(
-                allow_methods=[_apigw.CorsHttpMethod.POST],
+                allow_methods=[_apigw.CorsHttpMethod.GET, _apigw.CorsHttpMethod.POST, _apigw.CorsHttpMethod.OPTIONS],
                 allow_origins=["*"],
+                allow_headers=["Authorization", "Content-Type"],
                 max_age=Duration.days(10),
             ),
         )

@@ -1,0 +1,71 @@
+interval: "0 0 * * *"
+catchup: true
+startDate: "2023-01-01"
+workflow:
+  steps:
+    - name: data-preparation
+      template: map-reduce
+      config:
+        inputs:
+          - /user/${wf:user()}/input-data
+        outputs:
+          - /user/${wf:user()}/output-data
+      next:
+        ok: run-hive-script
+        error: send-error-email
+      dataAssets:
+        publishes:
+          - name: output-data
+            materialization: "hdfs"
+            version: "1.0"
+            period: "DAY"
+            production_mode: "full_refresh"
+            state: "staging"
+    - name: run-hive-script
+      template: hive
+      config:
+        script: query.hql
+        inputs:
+          - /user/${wf:user()}/output-data
+        outputs:
+          - /user/${wf:user()}/final-output
+        params:
+          INPUT: /user/${wf:user()}/output-data
+          OUTPUT: /user/${wf:user()}/final-output
+      next:
+        ok: end
+        error: send-error-email
+      dataAssets:
+        publishes:
+          - name: final-output
+            materialization: "hdfs"
+            version: "1.0"
+            period: "DAY"
+            production_mode: "full_refresh"
+            state: "curated"
+    - name: send-error-email
+      template: email
+      config:
+        to: \${wf:user()}
+        subject: Workflow \${wf:id()} failed
+        body: >
+          The workflow \${wf:id()} failed with error:
+          \${wf:errorMessage(wf:lastErrorNode())}
+      next:
+        ok: kill
+        error: kill
+      dataAssets:
+        uses:
+          - name: error-notification
+            materialization: "email"
+            version: "1.0"
+            period: "DAY"
+            state: "notification"
+spark:
+  configs:
+        spark.hive.metastore.glue.catalogid: 0588324085402
+        spark.hadoop.fs.s3a.aws.credentials.provider: com.sample.dataplatform.credentialproviders.VaultAws1CredentialsProvider
+        spark.hadoop.aws.catalog.credentials.provider.factory.class: com.sample.dataplatform.credentialFactory.Aws1CredentialsProviderFactory
+        spark.sql.catalog.spark_catalog.client.factory: com.sample.bigdata.dataplatform.aws.clientFactory.IcebergClientFactory
+        spark.sql.catalog.spark_catalog.glue.id: 0588324085402
+        spark.dynamicAllocation.enabled: false

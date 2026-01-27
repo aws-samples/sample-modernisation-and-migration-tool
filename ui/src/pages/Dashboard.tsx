@@ -57,7 +57,7 @@ interface StatCardProps {
 
 // AWS configuration
 const region = process.env.REACT_APP_AWS_REGION || 'us-east-1';
-const lambdaFunction = 'pass-mig-generate-passport';
+const lambdaFunction = 'pass-mig-generate-file';
 const wsApiEndpoint = process.env.REACT_APP_WS_API_URI || 'wss://example.execute-api.us-east-1.amazonaws.com/prod';
 const apiUri = 'https://mbmn0katk1.execute-api.us-east-1.amazonaws.com';
 
@@ -100,8 +100,8 @@ const Dashboard: React.FC = () => {
   const toast = useToast();
   
   // Evaluate tab state
-  const [selectedPassport, setSelectedPassport] = useState('');
-  const [completedPassports, setCompletedPassports] = useState<string[]>([]);
+  const [selectedfile, setSelectedfile] = useState('');
+  const [completedFiles, setcompletedFiles] = useState<string[]>([]);
   const [sheetNames, setSheetNames] = useState<string[]>([]);
   const [selectedSheet, setSelectedSheet] = useState('');
   const [sheetData, setSheetData] = useState<any[]>([]);
@@ -133,8 +133,8 @@ const Dashboard: React.FC = () => {
     // Fetch S3 objects when component mounts
     fetchS3Objects();
     
-    // Fetch completed passports
-    fetchCompletedPassports();
+    // Fetch completed Files
+    fetchcompletedFiles();
 
     // Cleanup function - don't close WebSocket on component unmount
     // as it should persist across navigation
@@ -147,22 +147,22 @@ const Dashboard: React.FC = () => {
     };
   }, []);
   
-  // Effect to update selected passport when tab changes to evaluate or when selectedObject changes
+  // Effect to update selected file when tab changes to evaluate or when selectedObject changes
   useEffect(() => {
     if (activeTab === 'evaluate') {
-      fetchCompletedPassports();
+      fetchcompletedFiles();
     }
   }, [activeTab, selectedObject]);
   
-  // Effect to fetch sheet names when selectedPassport changes
+  // Effect to fetch sheet names when selectedfile changes
   useEffect(() => {
-    if (selectedPassport) {
+    if (selectedfile) {
       fetchSheetNames();
     } else {
       setSheetNames([]);
       setSelectedSheet('');
     }
-  }, [selectedPassport]);
+  }, [selectedfile]);
   
   // Effect to fetch sheet names when selectedObject changes in upload tab
   useEffect(() => {
@@ -174,10 +174,10 @@ const Dashboard: React.FC = () => {
     }
   }, [selectedObject, activeTab]);
   
-  // Fetch completed passports from S3
-  const fetchCompletedPassports = async () => {
+  // Fetch completed Files from S3
+  const fetchcompletedFiles = async () => {
     try {
-      const data = await listFiles('GenAI data/completed_passports');
+      const data = await listFiles('GenAI data/completed_files');
       const files = data.files || [];
       
       // Filter files to only include Excel files
@@ -185,45 +185,45 @@ const Dashboard: React.FC = () => {
         return file.endsWith('.xlsx');
       });
       
-      console.log('Completed passports:', filteredFiles);
-      setCompletedPassports(filteredFiles);
+      console.log('completed Files:', filteredFiles);
+      setcompletedFiles(filteredFiles);
       
-      // If there's a selected object in the upload tab, try to find the matching completed passport
+      // If there's a selected object in the upload tab, try to find the matching completed file
       if (selectedObject) {
-        const matchingPassport = filteredFiles.find((file: string) => file === selectedObject);
-        if (matchingPassport) {
-          setSelectedPassport(matchingPassport);
-          console.log(`Auto-selected matching passport: ${matchingPassport}`);
+        const matchingfile = filteredFiles.find((file: string) => file === selectedObject);
+        if (matchingfile) {
+          setSelectedfile(matchingfile);
+          console.log(`Auto-selected matching file: ${matchingfile}`);
         }
       }
     } catch (error: any) {
-      console.error('Error fetching completed passports:', error);
+      console.error('Error fetching completed Files:', error);
       const errorMessage = error?.response?.status === 403 
-        ? 'Access denied to completed passports folder'
+        ? 'Access denied to completed Files folder'
         : error?.response?.status === 404
-        ? 'Completed passports folder not found'
-        : error?.message || 'Failed to load completed passports';
+        ? 'completed Files folder not found'
+        : error?.message || 'Failed to load completed Files';
       
       toast({
-        title: 'Error Loading Passports',
+        title: 'Error Loading files',
         description: errorMessage,
         status: 'error',
         duration: 5000,
         isClosable: true,
       });
-      setCompletedPassports([]);
+      setcompletedFiles([]);
     }
   };
   
   // Fetch sheet names from the selected Excel file
   const fetchSheetNames = async () => {
-    if (!selectedPassport) return;
+    if (!selectedfile) return;
     
     try {
       setIsLoading(true);
       
       // Construct the S3 path for the file
-      const s3Path = `GenAI data/completed_passports/${selectedPassport}`;
+      const s3Path = `GenAI data/completed_files/${selectedfile}`;
       
       try {
         // Get a presigned URL for the Excel file
@@ -252,7 +252,7 @@ const Dashboard: React.FC = () => {
         setSheetNames(sheetNames);
         setSelectedSheet(sheetNames[0]);
         
-        console.log(`Fetched sheet names for ${selectedPassport}:`, sheetNames);
+        console.log(`Fetched sheet names for ${selectedfile}:`, sheetNames);
       } catch (downloadError: any) {
         console.error('Error downloading Excel file:', downloadError);
         
@@ -260,15 +260,15 @@ const Dashboard: React.FC = () => {
         setSheetNames([]);
         setSelectedSheet('');
         
-        let errorMessage = `Could not load ${selectedPassport}`;
+        let errorMessage = `Could not load ${selectedfile}`;
         if (downloadError?.response?.status === 404) {
-          errorMessage = `File ${selectedPassport} not found in S3`;
+          errorMessage = `File ${selectedfile} not found in S3`;
         } else if (downloadError?.response?.status === 403) {
-          errorMessage = `Access denied to file ${selectedPassport}`;
+          errorMessage = `Access denied to file ${selectedfile}`;
         } else if (downloadError?.message?.includes('empty')) {
-          errorMessage = `File ${selectedPassport} is empty or corrupted`;
+          errorMessage = `File ${selectedfile} is empty or corrupted`;
         } else if (downloadError?.message?.includes('no sheets')) {
-          errorMessage = `File ${selectedPassport} contains no valid sheets`;
+          errorMessage = `File ${selectedfile} contains no valid sheets`;
         } else if (downloadError?.message) {
           errorMessage = downloadError.message;
         }
@@ -307,12 +307,12 @@ const Dashboard: React.FC = () => {
     setSelectedSheets(predefinedSheets);
   };
   
-  // Handle view passport
-  const handleViewPassport = () => {
-    if (!selectedPassport) {
+  // Handle view file
+  const handleViewfile = () => {
+    if (!selectedfile) {
       toast({
         title: 'Selection Required',
-        description: 'Please select a passport to view',
+        description: 'Please select a file to view',
         status: 'warning',
         duration: 3000,
         isClosable: true,
@@ -320,15 +320,15 @@ const Dashboard: React.FC = () => {
       return;
     }
     
-    // Fetch sheet names when a passport is selected for viewing
+    // Fetch sheet names when a file is selected for viewing
     fetchSheetNames();
 
-    // Log the selected passport
-    console.log('Viewing passport:', selectedPassport, 'Sheet:', selectedSheet);
+    // Log the selected file
+    console.log('Viewing file:', selectedfile, 'Sheet:', selectedSheet);
 
     toast({
-      title: 'Passport Selected',
-      description: `Viewing passport: ${selectedPassport}${selectedSheet ? `, Sheet: ${selectedSheet}` : ''}`,
+      title: 'file Selected',
+      description: `Viewing file: ${selectedfile}${selectedSheet ? `, Sheet: ${selectedSheet}` : ''}`,
       status: 'success',
       duration: 3000,
       isClosable: true,
@@ -337,10 +337,10 @@ const Dashboard: React.FC = () => {
   
   // View sheet data
   const viewSheetData = async () => {
-    if (!selectedPassport || !selectedSheet) {
+    if (!selectedfile || !selectedSheet) {
       toast({
         title: 'Selection Required',
-        description: 'Please select both a passport and a sheet',
+        description: 'Please select both a file and a sheet',
         status: 'warning',
         duration: 3000,
         isClosable: true,
@@ -353,11 +353,11 @@ const Dashboard: React.FC = () => {
       setSheetData([]); // Clear previous data
       setHumanSheetData([]); // Clear previous human data
       
-      // Extract account ID from selected passport filename (remove .xlsx extension)
-      const accountId = selectedPassport.replace('.xlsx', '');
+      // Extract account ID from selected file filename (remove .xlsx extension)
+      const accountId = selectedfile.replace('.xlsx', '');
       
       // Construct the S3 paths
-      const aiPath = `GenAI data/completed_passports/${selectedPassport}`;
+      const aiPath = `GenAI data/completed_files/${selectedfile}`;
       
       try {
         // Get a presigned URL for the AI-generated Excel file
@@ -386,14 +386,14 @@ const Dashboard: React.FC = () => {
         
         // Try to find and load the human-generated file by account ID
         try {
-          // List files in human_generated_passports folder
-          const humanFiles = await listFiles('GenAI data/human_generated_passports');
+          // List files in human_generated_files folder
+          const humanFiles = await listFiles('GenAI data/human_generated_files');
           
           if (!humanFiles.files || humanFiles.files.length === 0) {
-            console.log('No files found in human_generated_passports folder');
+            console.log('No files found in human_generated_files folder');
             toast({
               title: 'Partial Data Loaded',
-              description: `Loaded AI data only. Human-generated passports folder is empty.`,
+              description: `Loaded AI data only. Human-generated files folder is empty.`,
               status: 'warning',
               duration: 3000,
               isClosable: true,
@@ -407,7 +407,7 @@ const Dashboard: React.FC = () => {
           );
           
           if (matchingHumanFile) {
-            const humanPath = `GenAI data/human_generated_passports/${matchingHumanFile}`;
+            const humanPath = `GenAI data/human_generated_files/${matchingHumanFile}`;
             console.log(`Found matching human file: ${matchingHumanFile}`);
             
             try {
@@ -489,9 +489,9 @@ const Dashboard: React.FC = () => {
           console.error('Error accessing human-generated files:', humanError);
           let errorMsg = 'Error accessing human-generated files';
           if (humanError?.response?.status === 403) {
-            errorMsg = 'Access denied to human-generated passports folder';
+            errorMsg = 'Access denied to human-generated files folder';
           } else if (humanError?.response?.status === 404) {
-            errorMsg = 'Human-generated passports folder not found';
+            errorMsg = 'Human-generated files folder not found';
           } else if (humanError?.message) {
             errorMsg = humanError.message;
           }
@@ -544,7 +544,7 @@ const Dashboard: React.FC = () => {
       if (filteredFiles.length === 0) {
         toast({
           title: 'No Files Found',
-          description: 'No Excel files found in the passports folder',
+          description: 'No Excel files found in the files folder',
           status: 'info',
           duration: 3000,
           isClosable: true,
@@ -626,12 +626,12 @@ const Dashboard: React.FC = () => {
         setStepFunctionStatus(prev => ({ ...prev, isRunning: false }));
         toast({
           title: 'Processing Complete',
-          description: 'All passport sheets have been processed successfully',
+          description: 'All file sheets have been processed successfully',
           status: 'success',
           duration: 5000,
           isClosable: true,
         });
-        fetchCompletedPassports();
+        fetchcompletedFiles();
         return false; // Stop polling
       } else if (status.status === 'FAILED') {
         console.log('❌ Step Function failed:', status.error);
@@ -683,7 +683,7 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleCreatePassport = async () => {
+  const handleCreatefile = async () => {
     if (!accountNumber.trim()) {
       toast({
         title: 'Account Number Required',
@@ -771,11 +771,11 @@ const Dashboard: React.FC = () => {
       }, 1800000); // 30 minutes
 
     } catch (error) {
-      console.error('Error creating passport:', error);
+      console.error('Error creating file:', error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       toast({
         title: 'Error',
-        description: 'Failed to create passport: ' + errorMessage,
+        description: 'Failed to create file: ' + errorMessage,
         status: 'error',
         duration: 5000,
         isClosable: true,
@@ -785,12 +785,12 @@ const Dashboard: React.FC = () => {
     }
   };
   
-  // Handle evaluate passport
-  const handleEvaluatePassport = async () => {
-    if (!selectedPassport || !selectedSheet) {
+  // Handle evaluate file
+  const handleEvaluatefile = async () => {
+    if (!selectedfile || !selectedSheet) {
       toast({
         title: 'Selection Required',
-        description: 'Please select both a passport and a sheet',
+        description: 'Please select both a file and a sheet',
         status: 'warning',
         duration: 3000,
         isClosable: true,
@@ -830,30 +830,30 @@ const Dashboard: React.FC = () => {
       // Connect to WebSocket first
       await connectWebSocket(newSessionId);
       
-      // Extract account ID from selected passport filename
-      const accountId = selectedPassport.replace('.xlsx', '');
+      // Extract account ID from selected file filename
+      const accountId = selectedfile.replace('.xlsx', '');
       
       // Construct S3 paths
-      const aiS3Path = `GenAI data/completed_passports/${selectedPassport}`;
+      const aiS3Path = `GenAI data/completed_files/${selectedfile}`;
       
       // Find matching human-generated file
       let humanS3Path = '';
       try {
-        const humanFiles = await listFiles('GenAI data/human_generated_passports');
+        const humanFiles = await listFiles('GenAI data/human_generated_files');
         if (humanFiles.files && humanFiles.files.length > 0) {
           const matchingHumanFile = humanFiles.files.find((file: string) => 
             file.includes(accountId) && file.endsWith('.xlsx')
           );
           if (matchingHumanFile) {
-            humanS3Path = `GenAI data/human_generated_passports/${matchingHumanFile}`;
+            humanS3Path = `GenAI data/human_generated_files/${matchingHumanFile}`;
           }
         }
       } catch (error: any) {
         console.warn('Could not access human-generated files:', error);
         if (error?.response?.status === 403) {
-          console.warn('Access denied to human-generated passports folder');
+          console.warn('Access denied to human-generated files folder');
         } else if (error?.response?.status === 404) {
-          console.warn('Human-generated passports folder not found');
+          console.warn('Human-generated files folder not found');
         }
       }
       
@@ -869,7 +869,7 @@ const Dashboard: React.FC = () => {
         },
         ai_s3_path: aiS3Path,
         human_s3_path: humanS3Path,
-        passport_name: selectedPassport,
+        file_name: selectedfile,
         sheet_name: selectedSheet
       };
       
@@ -882,18 +882,18 @@ const Dashboard: React.FC = () => {
       
       toast({
         title: 'Evaluation Started',
-        description: 'Passport evaluation has begun. Watch for real-time updates.',
+        description: 'file evaluation has begun. Watch for real-time updates.',
         status: 'info',
         duration: 3000,
         isClosable: true,
       });
       
     } catch (error) {
-      console.error('Error evaluating passport:', error);
+      console.error('Error evaluating file:', error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       toast({
         title: 'Error',
-        description: 'Failed to evaluate passport: ' + errorMessage,
+        description: 'Failed to evaluate file: ' + errorMessage,
         status: 'error',
         duration: 5000,
         isClosable: true,
@@ -914,7 +914,7 @@ const Dashboard: React.FC = () => {
         boxShadow="sm"
         mb={8}
       >
-        <Heading size="md" mb={6}>Create Passport from Template</Heading>
+        <Heading size="md" mb={6}>Create file from Template</Heading>
 
         <Box mb={6}>
           <FormControl mb={4}>
@@ -953,13 +953,13 @@ const Dashboard: React.FC = () => {
 
           <Button
             colorScheme="blue"
-            onClick={handleCreatePassport}
+            onClick={handleCreatefile}
             isLoading={isLoading}
             loadingText="Processing"
             width="full"
             isDisabled={!accountNumber.trim()}
           >
-            Create Passport
+            Create file
           </Button>
         </Box>
 
@@ -1022,7 +1022,7 @@ const Dashboard: React.FC = () => {
             <Flex align="center">
               <Icon as={CheckCircleIcon} color="green.500" boxSize={5} mr={3} />
               <Text fontSize="md" fontWeight="bold" color="green.700">
-                Passport creation Succeeded for Account {stepFunctionStatus.accountNumber}
+                file creation Succeeded for Account {stepFunctionStatus.accountNumber}
               </Text>
             </Flex>
           </Box>
@@ -1041,7 +1041,7 @@ const Dashboard: React.FC = () => {
             <Flex align="center">
               <Icon as={WarningIcon} color="red.500" boxSize={5} mr={3} />
               <Text fontSize="md" fontWeight="bold" color="red.700">
-                Passport creation Failed for Account {stepFunctionStatus.accountNumber}
+                file creation Failed for Account {stepFunctionStatus.accountNumber}
               </Text>
             </Flex>
           </Box>
@@ -1130,37 +1130,37 @@ const Dashboard: React.FC = () => {
           bg="white"
           boxShadow="sm"
         >
-        <Heading size="md" mb={6}>View Generated Passports</Heading>
+        <Heading size="md" mb={6}>View Generated Files</Heading>
 
         <Box mb={6}>
           <FormControl mb={4}>
-            <FormLabel>Select a completed passport:</FormLabel>
+            <FormLabel>Select a completed file:</FormLabel>
             <Flex justify="space-between" align="center" mb={2}>
               <Text fontSize="sm" color="blue.600">
-                {selectedPassport ? `Viewing: ${selectedPassport}` : "Select a passport to view"}
+                {selectedfile ? `Viewing: ${selectedfile}` : "Select a file to view"}
               </Text>
               <Button 
                 size="sm" 
-                onClick={fetchCompletedPassports} 
+                onClick={fetchcompletedFiles} 
                 leftIcon={<Icon as={TimeIcon} />}
               >
                 Refresh Files
               </Button>
             </Flex>
             <Select
-              placeholder="Select passport"
-              value={selectedPassport}
-              onChange={(e) => setSelectedPassport(e.target.value)}
+              placeholder="Select file"
+              value={selectedfile}
+              onChange={(e) => setSelectedfile(e.target.value)}
               mb={4}
             >
-              {completedPassports.map((file, index) => (
+              {completedFiles.map((file, index) => (
                 <option key={index} value={file}>{file}</option>
               ))}
             </Select>
           </FormControl>
           
           {/* Sheet selection dropdown */}
-          {selectedPassport && sheetNames.length > 0 && (
+          {selectedfile && sheetNames.length > 0 && (
             <FormControl mb={4}>
               <FormLabel>Select a sheet:</FormLabel>
               <Select
@@ -1178,14 +1178,14 @@ const Dashboard: React.FC = () => {
           <Flex gap={4}>
             <Button
               colorScheme="blue"
-              onClick={handleViewPassport}
+              onClick={handleViewfile}
               width="full"
               isLoading={isLoading}
             >
-              Load Passport
+              Load file
             </Button>
             
-            {selectedPassport && selectedSheet && (
+            {selectedfile && selectedSheet && (
               <Button
                 colorScheme="green"
                 onClick={viewSheetData}
@@ -1196,22 +1196,22 @@ const Dashboard: React.FC = () => {
             )}
           </Flex>
           
-          {/* Large Evaluate Passport Button */}
-          {selectedPassport && selectedSheet && (
+          {/* Large Evaluate file Button */}
+          {selectedfile && selectedSheet && (
             <Button
               mt={6}
               size="lg"
               height="16"
               colorScheme="teal"
               leftIcon={<Icon as={CheckCircleIcon} boxSize={6} />}
-              onClick={handleEvaluatePassport}
+              onClick={handleEvaluatefile}
               width="full"
               fontSize="lg"
               fontWeight="bold"
               isLoading={isLoading}
               loadingText="Evaluating"
             >
-              Evaluate Passport
+              Evaluate file
             </Button>
           )}
         </Box>

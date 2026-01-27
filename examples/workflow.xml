@@ -1,0 +1,75 @@
+<workflow-app xmlns="uri:oozie:workflow:0.5" name="sample-workflow">
+    
+    <global>
+        <job-tracker>\${jobTracker}</job-tracker>
+        <name-node>\${nameNode}</name-node>
+        <configuration>
+            <property>
+                <name>mapreduce.job.queuename</name>
+                <value>\${queueName}</value>
+            </property>
+        </configuration>
+    </global>
+
+    <start to="data-preparation"/>
+    
+    <action name="data-preparation">
+        <map-reduce>
+            <prepare>
+                <delete path="\${nameNode}/user/\${wf:user()}/output-data"/>
+            </prepare>
+            <configuration>
+                <property>
+                    <name>mapred.mapper.class</name>
+                    <value>org.example.DataPrepMapper</value>
+                </property>
+                <property>
+                    <name>mapred.reducer.class</name>
+                    <value>org.example.DataPrepReducer</value>
+                </property>
+                <property>
+                    <name>mapred.input.dir</name>
+                    <value>/user/\${wf:user()}/input-data</value>
+                </property>
+                <property>
+                    <name>mapred.output.dir</name>
+                    <value>/user/\${wf:user()}/output-data</value>
+                </property>
+            </configuration>
+        </map-reduce>
+        <ok to="run-hive-script"/>
+        <error to="send-error-email"/>
+    </action>
+    
+    <action name="run-hive-script">
+        <hive xmlns="uri:oozie:hive-action:0.5">
+            <job-xml>hive-site.xml</job-xml>
+            <script>query.hql</script>
+            <param>INPUT=/user/\${wf:user()}/output-data</param>
+            <param>OUTPUT=/user/\${wf:user()}/final-output</param>
+        </hive>
+        <ok to="end"/>
+        <error to="send-error-email"/>
+    </action>
+    
+    <action name="send-error-email">
+        <email xmlns="uri:oozie:email-action:0.2">
+            <to>\${wf:user()}</to>
+            <subject>Workflow \${wf:id()} failed</subject>
+            <body>The workflow \${wf:id()} failed with error: 
+                \${wf:errorMessage(wf:lastErrorNode())}
+            </body>
+        </email>
+        <ok to="kill"/>
+        <error to="kill"/>
+    </action>
+    
+    <kill name="kill">
+        <message>Workflow failed, error message: 
+            [\${wf:errorMessage(wf:lastErrorNode())}]
+        </message>
+    </kill>
+    
+    <end name="end"/>
+    
+</workflow-app>
