@@ -13,27 +13,6 @@ CONVERSION RULES:
 - Extract dag_id from workflow name attribute
 - Convert coordinator frequency to schedule_interval (cron format)
 
-OUTPUT YAML TEMPLATE:
-```yaml
-dag_id: "<workflow_name>"
-default_args:
-  owner: "airflow"
-  start_date: "2024-01-01"
-  retries: 1
-  retry_delay_sec: 300
-schedule_interval: "@daily"
-catchup: false
-
-tasks:
-  - task_id: "<action_name>"
-    operator: "<mapped_operator>"
-    bash_command: "<command>"  # for BashOperator
-    sql: "<query>"  # for HiveOperator
-    dependencies:
-      - "<upstream_task>"
-```
-
 REQUIREMENTS:
-- Output valid YAML only, no explanations
 - Preserve all task dependencies
 - Include error handling tasks if present in source

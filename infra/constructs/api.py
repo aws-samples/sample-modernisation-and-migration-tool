@@ -18,6 +18,7 @@ from aws_cdk import aws_lambda as _lambda
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as _s3
 from aws_cdk.aws_apigatewayv2_authorizers_alpha import HttpUserPoolAuthorizer
+from aws_cdk.aws_apigatewayv2_integrations_alpha import HttpLambdaIntegration
 from constructs import Construct
 
 from infra.constructs.websocket import AdoseaWebSocketConstructs
@@ -117,6 +118,22 @@ class AdoseaAPIConstructs(Construct):
                 "DestinationArn": self.log_group.log_group_arn,
                 "Format": json.dumps(HTTP_API_SERVICE_ACCESS_LOGS_FORMATTER),
             },
+        )
+
+        # Add /files route
+        http_api.add_routes(
+            path="/files",
+            methods=[_apigw.HttpMethod.GET],
+            integration=HttpLambdaIntegration("ListFilesIntegration", self.list_files_lambda),
+            authorizer=authorizer,
+        )
+
+        # Add /presigned-url route
+        http_api.add_routes(
+            path="/presigned-url",
+            methods=[_apigw.HttpMethod.GET],
+            integration=HttpLambdaIntegration("PresignedUrlIntegration", self.presigned_url_lambda),
+            authorizer=authorizer,
         )
 
         # Outputs
@@ -285,6 +302,36 @@ class AdoseaAPIConstructs(Construct):
             "Warm",
             provisioned_concurrent_executions=0,
             description="Alias used for Lambda provisioned concurrency",
+        )
+
+        ## ********* List Files Lambda *********
+        self.list_files_lambda = _lambda.Function(
+            self,
+            f"{self.stack_name}-list-files-lambda",
+            runtime=self._python_runtime,
+            architecture=self._architecture,
+            code=_lambda.Code.from_asset("./assets/lambda/list_files"),
+            handler="list_files.lambda_handler",
+            function_name=f"{self.stack_name}-list-files",
+            memory_size=256,
+            timeout=Duration.seconds(LIST_FILES_TIMEOUT),
+            environment={"BUCKET_NAME": self.s3_data_bucket.bucket_name},
+            role=self.lambda_rag_role,
+        )
+
+        ## ********* Presigned URL Lambda *********
+        self.presigned_url_lambda = _lambda.Function(
+            self,
+            f"{self.stack_name}-presigned-url-lambda",
+            runtime=self._python_runtime,
+            architecture=self._architecture,
+            code=_lambda.Code.from_asset("./assets/lambda/presigned_url"),
+            handler="presigned_url.lambda_handler",
+            function_name=f"{self.stack_name}-presigned-url",
+            memory_size=256,
+            timeout=Duration.seconds(PRESIGNED_URL_TIMEOUT),
+            environment={"BUCKET_NAME": self.s3_data_bucket.bucket_name},
+            role=self.lambda_rag_role,
         )
 
         ## ********* Logs DynamoDB Streams *********
