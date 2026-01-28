@@ -66,5 +66,6 @@ notebooks/*
 assets/streamlit/meter_images/*
 ui/node_modules/*
 ui/package-lock.json
+ui/public/aws-exports.json
 .DS_Store
 

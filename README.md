@@ -173,7 +173,7 @@ or
 You can run the React frontend locally for testing and development by following these steps:
 
 - Deploy the CDK stack once
-- Modify ```ui/public/aws-exports.json``` with the information from deployment
+- Copy ```ui/public/aws-exports.example.json``` to ```ui/public/aws-exports.json``` and modify with the information from deployment
   - Including Cognito client ID, API endpoint url, region, and S3 bucket name
 - Provide AWS credentials
   - Export credentials in your terminal or configure AWS CLI
