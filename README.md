@@ -2,10 +2,6 @@
 
 🚀 **Convert between coding languages using LLMs** 🚀
 
-### Demo summary
-
-TODO: video
-
 ### Live Demo
 
 You can test our latest demo version live on the Amazon network (VPN):
@@ -18,14 +14,6 @@ This repo provides a Generative AI-based solution for converting between coding 
 ### Architecture
 
 ![image info]()
-
-### Frontend
-TODO
-
-
-### Example output
-
-TODO
 
 ### Contents
 
