@@ -1,0 +1,18 @@
+Convert the provided Oozie XML workflow to an Airflow DAG in YAML format.
+
+CONVERSION RULES:
+- Map Oozie actions to Airflow operators:
+  * <shell> → BashOperator
+  * <hive> → HiveOperator  
+  * <spark> → SparkSubmitOperator
+  * <ssh> → SSHOperator
+  * <email> → EmailOperator
+  * <fork>/<join> → parallel task dependencies
+  * <decision> → BranchPythonOperator
+- Preserve workflow dependencies from <ok to="..."/> transitions
+- Extract dag_id from workflow name attribute
+- Convert coordinator frequency to schedule_interval (cron format)
+
+REQUIREMENTS:
+- Preserve all task dependencies
+- Include error handling tasks if present in source

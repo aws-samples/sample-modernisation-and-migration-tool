@@ -1,0 +1,24 @@
+{
+  "region": "us-east-1",
+  "Auth": {
+    "Cognito": {
+      "userPoolId": "us-east-1_XXXXXXXXX",
+      "userPoolClientId": "XXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "identityPoolId": "us-east-1:XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+    }
+  },
+  "API": {
+    "WebSocket": {
+      "endpoint": "wss://XXXXXXXXXX.execute-api.us-east-1.amazonaws.com/Prod"
+    },
+    "HTTP": {
+      "endpoint": "https://XXXXXXXXXX.execute-api.us-east-1.amazonaws.com"
+    }
+  },
+  "Storage": {
+    "S3": {
+      "bucketName": "your-bucket-name-here"
+    }
+  },
+  "lastUpdated": "2025-01-01T00:00:00Z"
+}

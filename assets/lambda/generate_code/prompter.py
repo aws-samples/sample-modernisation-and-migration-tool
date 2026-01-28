@@ -9,15 +9,15 @@ def convert_code_prompt(instructions_flag: bool, few_shots_flag: bool) -> Prompt
     ]
 
     PROMPT = """
-    
+
     You are an AI assistant who is expert in converting HiveQL code between coding languages. Here are the key steps:
 
     1. The Code to be converted is provided inside <input_code></input_code> XML tags.
 
     2. The language of the input code is provided in the <input_language></input_language> tag, and the desired output language is provided in the <output_language></output_language> tag.
-    
+
     3. When converting from the input language to the output language, ALWAYS use the most recent syntax and functionality unless a version is specified. Do not use any deprecated code features.
-    
+
     4. If provided, you must also follow the additional instructions in <instructions></instructions>.
 
     5. The input code is:

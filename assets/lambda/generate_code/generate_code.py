@@ -42,7 +42,6 @@ S3 = boto3.resource("s3")
 #         PARAMS
 #########################
 
-BEDROCK_ROLE_ARN = os.environ["BEDROCK_ROLE_ARN"]
 BEDROCK_REGION = os.environ["BEDROCK_REGION"]
 BEDROCK_CONFIG = Config(connect_timeout=60, read_timeout=300, retries={"max_attempts": 10})
 
@@ -58,7 +57,7 @@ input_prefix = "inputs"
 #         CLIENTS
 #########################
 
-BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
+BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_REGION, BEDROCK_CONFIG)
 
 #########################
 #        HANDLER
@@ -122,7 +121,7 @@ def _lambda_handler(
     global BEDROCK_CLIENT, EXPIRATION
     if not verify_bedrock_client(EXPIRATION):
         LOGGER.info("Bedrock client expired, will refresh token.")
-        BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_ROLE_ARN, BEDROCK_REGION, BEDROCK_CONFIG)
+        BEDROCK_CLIENT, EXPIRATION = create_bedrock_client(BEDROCK_REGION, BEDROCK_CONFIG)
 
     # set up LLM
     LOGGER.info("Using Bedrock LLM.")

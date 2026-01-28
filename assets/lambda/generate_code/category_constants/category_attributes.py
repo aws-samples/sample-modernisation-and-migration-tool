@@ -71,7 +71,7 @@ RESPONSE_INSTRUCTIONS_DICT = {
 Respond with a positive email that their meter read details have been noted in our database. Mention if the meter read was entered for gas or electricity.
 
 2. If some of the required attributes are missing in the extracted attributes or the customer email:
-Respond with a negative email confirming their meter reading has not been updated in our database and ask them to confirm the missing attributes. 
+Respond with a negative email confirming their meter reading has not been updated in our database and ask them to confirm the missing attributes.
 
 3. Always add this to the end of the email:
 Just to let you know, it's really easy to use our other channels to submit your meter readings. You can submit your meter readings via:

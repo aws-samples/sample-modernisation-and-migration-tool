@@ -60,6 +60,7 @@ class ModelSpecificParams:
         "top_p": "top_p",
     }
     __maps__ = {
+        "us.anthropic.claude-sonnet-4-20250514-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-3-5-sonnet-20240620-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-3-sonnet-20240229-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-3-haiku-20240307-v1:0": __anthropic_c3_mapping__,
@@ -96,6 +97,11 @@ class ModelSpecificParams:
 ##############################
 
 Action = Enum("Action", ["RAG", "SUMMARY"])
+
+
+def get_provider(model_id: str) -> str:
+    parts = model_id.split(".")
+    return parts[1] if len(parts) == 3 else parts[0]
 
 
 def load_model_params(action: Action, model_id: str, logger):
