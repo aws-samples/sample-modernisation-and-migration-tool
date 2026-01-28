@@ -62,6 +62,8 @@ const FileConverter: React.FC = () => {
   const [inputLanguage, setInputLanguage] = useState<string>('');
   const [outputLanguage, setOutputLanguage] = useState<string>('');
   const [instructions, setInstructions] = useState<string>('');
+  const [instructionsInputType, setInstructionsInputType] = useState<string>('Enter instructions manually');
+  const [uploadedInstructions, setUploadedInstructions] = useState<File | null>(null);
   const [fewShotsInputType, setFewShotsInputType] = useState<string>('Enter few shots manually');
   const [fewShots, setFewShots] = useState<FewShot[]>([]);
   const [numFewShots, setNumFewShots] = useState<number>(0);
@@ -72,12 +74,13 @@ const FileConverter: React.FC = () => {
   const [temperature, setTemperature] = useState<number>(0.7);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [llmCodeResponse, setLlmCodeResponse] = useState<LlmCodeResponse | null>(null);
-  const [modelsDisplayed, setModelsDisplayed] = useState<string[]>(['Bedrock: Claude Sonnet 4', 'Bedrock: Claude 3.5 Sonnet', 'Bedrock: Claude 3 Opus', 'Bedrock: Claude 3 Haiku']);
+  const [modelsDisplayed, setModelsDisplayed] = useState<string[]>(['Bedrock: Claude Sonnet 4', 'Bedrock: Claude Sonnet 4.5', 'Bedrock: Claude Opus 4.5', 'Bedrock: Claude 3.5 Sonnet', 'Bedrock: Claude 3 Opus', 'Bedrock: Claude 3 Haiku']);
 
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const templateInputRef = useRef<HTMLInputElement>(null);
   const fewShotsInputRef = useRef<HTMLInputElement>(null);
+  const instructionsInputRef = useRef<HTMLInputElement>(null);
 
   // Handle file upload
   const handleFileUpload = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -103,6 +106,21 @@ const FileConverter: React.FC = () => {
       reader.onload = (e: ProgressEvent<FileReader>) => {
         if (e.target?.result) {
           setTemplate(e.target.result as string);
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  // Handle instructions upload
+  const handleInstructionsUpload = (event: ChangeEvent<HTMLInputElement>): void => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setUploadedInstructions(file);
+      const reader = new FileReader();
+      reader.onload = (e: ProgressEvent<FileReader>) => {
+        if (e.target?.result) {
+          setInstructions(e.target.result as string);
         }
       };
       reader.readAsText(file);
@@ -204,7 +222,9 @@ const FileConverter: React.FC = () => {
         few_shot_examples: fewShots.length > 0 ? JSON.stringify(fewShots) : '',
         template: template || '',
         model_params: {
-          model_id: aiModel.includes('Claude Sonnet 4') ? 'us.anthropic.claude-sonnet-4-20250514-v1:0' :
+          model_id: aiModel.includes('Claude Sonnet 4.5') ? 'us.anthropic.claude-sonnet-4-5-20250514-v1:0' :
+                   aiModel.includes('Claude Opus 4.5') ? 'us.anthropic.claude-opus-4-5-20250514-v1:0' :
+                   aiModel.includes('Claude Sonnet 4') ? 'us.anthropic.claude-sonnet-4-20250514-v1:0' :
                    aiModel.includes('Claude 3.5 Sonnet') ? 'anthropic.claude-3-5-sonnet-20241022-v2:0' : 
                    aiModel.includes('Claude 3 Opus') ? 'anthropic.claude-3-opus-20240229-v1:0' :
                    'anthropic.claude-3-haiku-20240307-v1:0',
@@ -442,6 +462,30 @@ const FileConverter: React.FC = () => {
 
             {/* Tab 2: Instructions */}
             <TabPanel>
+              <RadioGroup onChange={setInstructionsInputType} value={instructionsInputType} mb={4}>
+                <Stack direction="row">
+                  <Radio value="Upload instructions">Upload instructions</Radio>
+                  <Radio value="Enter instructions manually">Enter instructions manually</Radio>
+                </Stack>
+              </RadioGroup>
+
+              {instructionsInputType === 'Upload instructions' && (
+                <Box mb={4}>
+                  <Text mb={2}>Upload a text file containing your instructions</Text>
+                  <Input
+                    type="file"
+                    ref={instructionsInputRef}
+                    onChange={handleInstructionsUpload}
+                    accept=".txt,.md"
+                    display="none"
+                  />
+                  <Button onClick={() => instructionsInputRef.current?.click()}>
+                    Upload instructions file
+                  </Button>
+                  {uploadedInstructions && <Text mt={2}>Uploaded: {uploadedInstructions.name}</Text>}
+                </Box>
+              )}
+
               <FormControl>
                 <FormLabel>You can provide optional code-level instructions such as formatting descriptions and code definitions.</FormLabel>
                 <Textarea
