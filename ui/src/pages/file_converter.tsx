@@ -222,8 +222,8 @@ const FileConverter: React.FC = () => {
         few_shot_examples: fewShots.length > 0 ? JSON.stringify(fewShots) : '',
         template: template || '',
         model_params: {
-          model_id: aiModel.includes('Claude Sonnet 4.5') ? 'us.anthropic.claude-sonnet-4-5-20250514-v1:0' :
-                   aiModel.includes('Claude Opus 4.5') ? 'us.anthropic.claude-opus-4-5-20250514-v1:0' :
+          model_id: aiModel.includes('Claude Sonnet 4.5') ? 'global.anthropic.claude-sonnet-4-5-20250929-v1:0' :
+                   aiModel.includes('Claude Opus 4.5') ? 'global.anthropic.claude-opus-4-5-20251101-v1:0' :
                    aiModel.includes('Claude Sonnet 4') ? 'us.anthropic.claude-sonnet-4-20250514-v1:0' :
                    aiModel.includes('Claude 3.5 Sonnet') ? 'anthropic.claude-3-5-sonnet-20241022-v2:0' : 
                    aiModel.includes('Claude 3 Opus') ? 'anthropic.claude-3-opus-20240229-v1:0' :
