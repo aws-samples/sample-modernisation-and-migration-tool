@@ -153,8 +153,9 @@ cdk deploy
 
 - Open the Cognito Console in your AWS account
 - Choose the created Cognito user pool and click "Create user"
-- Provide the user name and a temporary password or email address for auto-generated password
+- Provide the user name (use your email address) and a temporary password or email address for auto-generated password
     - Users will be able to log into the frontend using Cognito credentials
+    - Make sure to use your email address as your user name
 
 
 ### Access the Frontend
