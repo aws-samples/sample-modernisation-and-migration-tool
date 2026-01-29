@@ -102,6 +102,15 @@ cd ui/
 sudo npm install
 ```
 
+### Build React UI
+
+Build the React frontend to ensure all changes are included in deployment:
+
+```
+cd ui/
+npm run build
+```
+
 ### Configure the Stack
 
 Please open and modify `config.yml` to specify your project name, and the modules you would like to include in your solution. 
