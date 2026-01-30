@@ -38,7 +38,12 @@ class ModelSpecificParams:
         "max_tokens": "max_tokens",
         "temperature": "temperature",
         "stop_sequences": "stop_sequences",
-        "top_p": "top_p",
+        "top_k": "top_k",
+    }
+    __anthropic_c4_5_mapping__ = {
+        "max_tokens": "max_tokens",
+        "temperature": "temperature",
+        "stop_sequences": "stop_sequences",
         "top_k": "top_k",
     }
     __ai21_mapping__ = {
@@ -60,9 +65,9 @@ class ModelSpecificParams:
         "top_p": "top_p",
     }
     __maps__ = {
-        "global.anthropic.claude-sonnet-4-5-20250929-v1:0": __anthropic_c3_mapping__,
-        "global.anthropic.claude-opus-4-5-20251101-v1:0": __anthropic_c3_mapping__,
-        "us.anthropic.claude-sonnet-4-20250514-v1:0": __anthropic_c3_mapping__,
+        "global.anthropic.claude-sonnet-4-5-20250929-v1:0": __anthropic_c4_5_mapping__,
+        "global.anthropic.claude-opus-4-5-20251101-v1:0": __anthropic_c4_5_mapping__,
+        "us.anthropic.claude-sonnet-4-20250514-v1:0": __anthropic_c4_5_mapping__,
         "anthropic.claude-3-5-sonnet-20241022-v2:0": __anthropic_c3_mapping__,
         "anthropic.claude-3-5-sonnet-20240620-v1:0": __anthropic_c3_mapping__,
         "anthropic.claude-3-sonnet-20240229-v1:0": __anthropic_c3_mapping__,
