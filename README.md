@@ -13,7 +13,7 @@ This repo provides a Generative AI-based solution for converting between coding 
 
 ### Architecture
 
-![image info]()
+![image info](diagram/system_architecture.png)
 
 ### Contents
 
