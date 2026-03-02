@@ -26,7 +26,11 @@ keys_url = "https://cognito-idp.{}.amazonaws.com/{}/.well-known/jwks.json".forma
 # we download them only on cold start
 # https://aws.amazon.com/blogs/compute/container-reuse-in-lambda/
 
-with urllib.request.urlopen(keys_url) as f:
+# Validate URL scheme to prevent file:// or other unsafe schemes (B310)
+if not keys_url.startswith("https://"):
+    raise ValueError("Only HTTPS URLs are permitted")
+
+with urllib.request.urlopen(keys_url) as f:  # nosec B310 - URL scheme validated above
     response = f.read()
 keys = json.loads(response.decode("utf-8"))["keys"]
 
