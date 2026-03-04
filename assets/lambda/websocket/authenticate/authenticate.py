@@ -12,27 +12,23 @@ import json
 import os
 import re
 import time
-import urllib.request
 
+import requests
 from jose import jwk, jwt
 from jose.utils import base64url_decode
 
 region = os.environ["AWS_REGION"]
 userpool_id = os.environ["USERPOOL_ID"]
 app_client_id = os.environ["USERPOOL_CLIENT_ID"]
-keys_url = "https://cognito-idp.{}.amazonaws.com/{}/.well-known/jwks.json".format(region, userpool_id)
+keys_url = f"https://cognito-idp.{region}.amazonaws.com/{userpool_id}/.well-known/jwks.json"
 
 # instead of re-downloading the public keys every time
 # we download them only on cold start
 # https://aws.amazon.com/blogs/compute/container-reuse-in-lambda/
 
-# Validate URL scheme to prevent file:// or other unsafe schemes (B310)
-if not keys_url.startswith("https://"):
-    raise ValueError("Only HTTPS URLs are permitted")
-
-with urllib.request.urlopen(keys_url) as f:  # nosec B310 - URL scheme validated above
-    response = f.read()
-keys = json.loads(response.decode("utf-8"))["keys"]
+response = requests.get(keys_url, timeout=10)
+response.raise_for_status()
+keys = response.json()["keys"]
 
 
 def lambda_handler(event, context):
