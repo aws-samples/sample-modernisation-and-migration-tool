@@ -176,7 +176,7 @@ You can run the React frontend locally for testing and development by following 
 
 # 👥 Team
 
-| Name | Email |
-|------|-------|
-| Zainab Afolabi | [zafolabi@amazon.com](mailto:zafolabi@amazon.com) |
-| Chun-Hao Liu   | [chunhaol@amazon.com](mailto:chunhaol@amazon.com) |
+| Name |
+|------|
+| Zainab Afolabi |
+| Chun-Hao Liu   |
