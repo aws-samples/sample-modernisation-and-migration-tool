@@ -3,5 +3,5 @@ google-search-results
 pandas==1.5.1
 boto3
 sagemaker-data-insights==0.4.0
-bokeh==2.4.3
+bokeh==3.8.2
 yfinance==0.2.35
